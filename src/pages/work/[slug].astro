@@ -22,6 +22,7 @@ const num = String(n).padStart(2, "0");
 <Layout title={p.title} description={`${p.title}: ${p.kicker}`} caption={CAPTION[p.slug]} sceneX={1.7}>
   <section class="c-hero" data-dot="Overview" data-palette={p.slug} data-label={`${num} / 06 · ${p.title}`} data-caption={CAPTION[p.slug]}>
     <a class="mono back" href={`/#work`}>← All work</a>
+    <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">{CAPTION[p.slug]}</p></div>
     <p class="mono meta" data-rise data-scramble><span>{num} / 06</span><span>{KIND[p.slug]}</span>{p.event && <span>{p.event}</span>}</p>
     <h1 class="split" data-rise data-energy aria-label={p.title}>
       {[p.title].map((w, i) => <span class="w" aria-hidden="true"><span style={`--i:${i}`}>{w}</span></span>)}
@@ -98,6 +99,7 @@ const num = String(n).padStart(2, "0");
   </article>
 
   <section class="next" data-dot="Next project" data-palette={next.slug} data-label={`Next · ${next.title}`} data-caption={CAPTION[next.slug]}>
+    <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">{CAPTION[next.slug]}</p></div>
     <p class="mono eyebrow" data-rise>Next project</p>
     <a class="next-link" href={`/work/${next.slug}/`} data-preview={next.slug} data-rise>
       <span class="nt">{next.title}</span>
@@ -162,10 +164,35 @@ const num = String(n).padStart(2, "0");
   .pn a { opacity: 0.6; }
   .pn a:hover { opacity: 1; color: var(--hot); }
 
+  /* ---------- phone ---------- */
   @media (max-width: 900px) {
-    .stats { grid-template-columns: 1fr 1fr; }
-    .two { grid-template-columns: 1fr; gap: 12px; }
-    .built { grid-template-columns: 1fr; }
-    .back { top: 76px; }
+    .c-hero { min-height: 0; justify-content: flex-start; padding: 0 0 56px; }
+    .back { position: absolute; top: 78px; z-index: 2; }
+    h1 { font-size: clamp(54px, 16vw, 72px); }
+    .kicker { font-size: 20px; margin-top: 16px; }
+    .facts { gap: 18px 28px; margin-top: 24px; }
+    .c-hero .links .pill { flex: 1 1 40%; justify-content: center; height: 50px; }
+
+    .body { padding: 8px 0 72px; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 20px 16px; padding: 20px 0; }
+    .v { font-size: 34px; }
+    .l { font-size: 13px; }
+    .two { grid-template-columns: 1fr; gap: 10px; margin-top: 64px; }
+    .two .h2 { padding: 0; margin: 0; }
+    .lead { font-size: 24px; }
+    .text { font-size: 16.5px; }
+    .figure { margin-top: 64px; }
+    .flow li { font-size: 16px; gap: 16px; padding: 10px 0; }
+
+    .built { grid-template-columns: 1fr; gap: 0; }
+    .card { padding: 18px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+    .card:hover { transform: none; }
+    .card h3 { margin-top: 4px; font-size: 18px; }
+
+    .next { min-height: 0; justify-content: flex-start; padding: 0 0 48px; }
+    .next .stage { height: 46vh; height: 46svh; }
+    .nt { font-size: clamp(52px, 15vw, 72px); }
+    .nk { font-size: 17px; }
+    .pn { margin-top: 32px; }
   }
 </style>

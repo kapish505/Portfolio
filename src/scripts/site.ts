@@ -59,7 +59,7 @@ function run(canvas: HTMLCanvasElement) {
 
   // ---- pointer: hover push, drag to spin, click to ping ----
   const mouse = { x: 0, y: 0, sx: 0, sy: 0, on: false };
-  const spin = { x: 0, y: 0, vx: 0, vy: 0, dragging: false, moved: 0, lx: 0, ly: 0 };
+  const spin = { x: 0, y: 0, vx: 0, vy: 0, dragging: false, moved: 0, lx: 0, ly: 0, down: 0 };
   const isEmpty = (t: EventTarget | null) => {
     const el = t as HTMLElement | null;
     if (!el || !(el instanceof Element)) return false;
@@ -74,26 +74,48 @@ function run(canvas: HTMLCanvasElement) {
       const dx = e.clientX - spin.lx, dy = e.clientY - spin.ly;
       spin.lx = e.clientX; spin.ly = e.clientY;
       spin.moved += Math.abs(dx) + Math.abs(dy);
-      spin.vy = dx * 0.006; spin.vx = dy * 0.004;
-      spin.y += spin.vy; spin.x += spin.vx;
+      // On touch, a moving finger means scrolling, so it never spins the network.
+      if (e.pointerType === "mouse") {
+        spin.vy = dx * 0.006; spin.vx = dy * 0.004;
+        spin.y += spin.vy; spin.x += spin.vx;
+      }
     }
     hint(e);
   });
   addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || !isEmpty(e.target)) return;
-    spin.dragging = true; spin.moved = 0; spin.lx = e.clientX; spin.ly = e.clientY;
-    root.classList.add("is-grabbing");
+    spin.dragging = true; spin.moved = 0; spin.lx = e.clientX; spin.ly = e.clientY; spin.down = performance.now();
+    if (e.pointerType === "mouse") root.classList.add("is-grabbing");
   });
   addEventListener("pointerup", (e) => {
     if (!spin.dragging) return;
     spin.dragging = false;
     root.classList.remove("is-grabbing");
-    if (spin.moved < 6) ping(e.clientX, e.clientY);
-    else {
+    if (spin.moved < 6) {
+      const held = performance.now() - spin.down;
+      if (held > 650) WORDS["505"]();
+      else { ping(e.clientX, e.clientY); tapped(); }
+    } else {
       learned();
       if (spin.moved > 2600) say(pick(SPIN_LINES));
     }
   });
+
+  addEventListener("pointercancel", () => {
+    spin.dragging = false;
+    root.classList.remove("is-grabbing");
+  });
+  // Three quick taps on empty space: the network blows apart (works on phones, where there's no keyboard).
+  let taps: number[] = [];
+  function tapped() {
+    const t = performance.now();
+    taps = [...taps.filter((x) => t - x < 900), t];
+    if (taps.length >= 3) {
+      taps = [];
+      say("Triple ping. That's basically a DDoS for a graph this size.");
+      if (!reduce) gsap.timeline().to(burst, { m: 1.5, duration: 0.35 }).to(burst, { m: 0, duration: 2, ease: "expo.out" });
+    }
+  }
 
   const ray = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
@@ -110,7 +132,7 @@ function run(canvas: HTMLCanvasElement) {
     if (++pings % 5 === 0) say(pick(PING_LINES));
   }
   function pingCentre() {
-    ping(innerWidth / 2 + (mobile ? 0 : innerWidth * 0.18), innerHeight / 2);
+    ping(innerWidth / 2 + (mobile ? 0 : innerWidth * 0.18), innerHeight * (mobile ? 0.31 : 0.5));
   }
 
   // A small label that follows the cursor over empty space until the visitor has tried it once.
@@ -261,6 +283,29 @@ function run(canvas: HTMLCanvasElement) {
   const cap = document.querySelector<HTMLElement>("[data-caption-out]");
   let shownLabel = "", shownCap = cap?.textContent || "";
 
+  // Phones: the network sits inside "stage" gaps in the page and moves with them, so it never
+  // sits behind text you're reading. Between stages it fades to a faint texture.
+  const stages = [...document.querySelectorAll<HTMLElement>("[data-stage]")];
+  let vis = 1, lastY = scrollY, stageY = 0.9;
+  const HALF_H = 2.27; // half the visible height at z=0 (fov 35°, camera z 7.2)
+  const stageState = () => {
+    const vh = innerHeight;
+    if (!stages.length) return { v: 0.12, y: 0 }; // pages without stages (404) keep a faint backdrop
+    let best: DOMRect | null = null, v = 0;
+    for (const st of stages) {
+      const r = st.getBoundingClientRect();
+      const o = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) / r.height;
+      if (o > v) { v = o; best = r; }
+    }
+    // Centre the network a little above the stage's middle, leaving room for its caption.
+    const cy = best ? best.top + best.height * 0.42 : vh * 0.3;
+    return { v: smooth(0.5, 0.95, v), y: HALF_H * (1 - (2 * Math.min(vh * 1.2, Math.max(-vh * 0.2, cy))) / vh) };
+  };
+  if (mobile) S.group.scale.setScalar(0.4);
+
+  const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  let themeHex = "";
+
   let last = performance.now();
   function frame(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -289,7 +334,16 @@ function run(canvas: HTMLCanvasElement) {
     root.style.setProperty("--fg", dark ? LIGHT : DARK);
     root.style.setProperty("--hot", `#${tmp.hot.getHexString()}`);
     root.dataset.tone = dark ? "dark" : "light";
-    S.uniforms.uAlpha.value = (mobile ? 0.32 : 1) * Math.max(a.dim + (b.dim - a.dim) * t, preview.amt * 0.55);
+    const hex = `#${tmp.bg.getHexString()}`;
+    if (themeMeta && hex !== themeHex) { themeHex = hex; themeMeta.content = hex; } // phone browser bar follows the section
+    if (mobile) {
+      const st = stageState();
+      vis += (st.v - vis) * Math.min(1, dt * 6);
+      stageY = st.y; // follow the page exactly, like the network is printed on it
+      S.uniforms.uAlpha.value = 0.06 + 0.9 * vis;
+    } else {
+      S.uniforms.uAlpha.value = Math.max(a.dim + (b.dim - a.dim) * t, preview.amt * 0.55);
+    }
 
     const cur = t < 0.5 ? a : b;
     if (whereEl && cur.label !== shownLabel) {
@@ -302,6 +356,7 @@ function run(canvas: HTMLCanvasElement) {
       // Tuck the caption away once the footer is on screen so they don't overlap.
       const atEnd = scrollY + innerHeight > document.documentElement.scrollHeight - 160;
       cap.classList.toggle("away", atEnd);
+      cap.classList.toggle("quip", now < quip.until);
     }
     if (cap && want && want !== shownCap) {
       shownCap = want;
@@ -319,7 +374,12 @@ function run(canvas: HTMLCanvasElement) {
     if (!reduce) S.uniforms.uTime.value += dt;
     const time = S.uniforms.uTime.value;
 
-    if (!spin.dragging) {
+    if (mobile) {
+      // Scrolling gives the network a gentle turn, since a finger can't drag it.
+      spin.vy += Math.max(-40, Math.min(40, scrollY - lastY)) * 0.00018;
+      lastY = scrollY;
+    }
+    if (!spin.dragging || mobile) {
       spin.vx *= 0.94; spin.vy *= 0.94;
       spin.x += spin.vx; spin.y += spin.vy;
       spin.x *= 0.985; // tilt eases back to level; the turn stays where it was left
@@ -329,6 +389,7 @@ function run(canvas: HTMLCanvasElement) {
     S.group.rotation.y = Math.sin(time * 0.12) * 0.35 + mouse.sx * 0.3 + spin.y;
     S.group.rotation.x = Math.sin(time * 0.09) * 0.08 - mouse.sy * 0.15 + spin.x;
     S.group.position.x = offsetX;
+    if (mobile) S.group.position.y = stageY;
 
     if (mouse.on && !reduce) {
       const p = toLocal(((mouse.x + 1) / 2) * innerWidth, ((1 - mouse.y) / 2) * innerHeight);
@@ -477,7 +538,7 @@ document.querySelectorAll<HTMLElement>("[data-spot]").forEach((el) =>
 
 // For people who open the console.
 console.log(
-  "%cHi, I'm Kapish.%c\nIf you're reading this, we'd probably get along. Say hello: bansalkapish5@gmail.com\nTry: drag the network, click empty space, double-click it.\nThe network also listens to the keyboard. Try my handle, or an old cheat code.",
+  "%cHi, I'm Kapish.%c\nIf you're reading this, we'd probably get along. Say hello: bansalkapish5@gmail.com\nTry: drag the network, click empty space, double-click it.\nThe network also listens to the keyboard. Try my handle, or an old cheat code. Or hold it.",
   "font: 600 16px Geist, sans-serif",
   "font: 13px Geist, sans-serif",
 );

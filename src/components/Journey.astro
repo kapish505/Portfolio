@@ -29,6 +29,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
       ))}
       <li class="j-end" aria-hidden="true"></li>
     </ol>
+    <p class="j-swipe mono" aria-hidden="true">Swipe →</p>
   </div>
 </section>
 
@@ -55,16 +56,29 @@ const pad = (n: number) => String(n).padStart(2, "0");
   .j-body { margin: 14px 0 0; font-size: 15.5px; line-height: 1.55; opacity: 0.82; }
   .j-tags { margin: 16px 0 0; opacity: 0.5; }
   .j-end { flex: 0 0 18vw; }
+  .j-swipe { display: none; }
 
+  /* Phones: a swipeable strip of cards that snap into place. */
   @media (max-width: 900px) {
-    .journey { height: auto; margin: 0; }
-    .j-pin { position: static; height: auto; overflow: visible; padding: 100px 0 20px; }
-    .j-top, .j-bar { padding: 0; margin-left: 0; margin-right: 0; }
-    .j-count, .j-bar, .j-intro .mono, .j-end { display: none; }
-    .j-track { flex-direction: column; padding: 0; gap: 0; transform: none !important; }
-    .j-intro { flex: none; padding: 20px 0 28px; }
-    .j-stop { flex: none; opacity: 1; padding: 24px 0 24px 18px; border-left: 1px solid var(--line); }
-    .j-when { margin: 0 0 14px; padding: 0; font-size: 40px; }
+    .journey { height: auto; margin: 0 calc(var(--pad) * -1); padding: 64px 0 72px; }
+    .j-pin { position: static; height: auto; overflow: visible; padding: 0; }
+    .j-top { padding: 0 var(--pad); }
+    .j-top .h2 { margin: 0; }
+    .j-count { opacity: 0.7; }
+    .j-bar { margin: 12px var(--pad) 0; }
+    .j-intro { display: none; }
+    .j-track { flex: none; gap: 10px; padding: 18px var(--pad) 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--pad); -webkit-overflow-scrolling: touch; scrollbar-width: none; transform: none !important; }
+    .j-track::-webkit-scrollbar { display: none; }
+    .j-stop { flex: 0 0 84%; scroll-snap-align: start; justify-content: flex-start; min-height: 340px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); opacity: 1; transition: border-color 0.3s; }
+    .j-stop.on { border-color: color-mix(in srgb, var(--hot) 55%, transparent); }
+    .j-when { order: -2; margin: 0 0 22px; padding: 0; font-size: 34px; letter-spacing: -0.05em; }
+    .j-no { position: absolute; top: 22px; right: 20px; margin: 0; }
+    .j-stop { position: relative; }
+    .j-stop h3 { font-size: 22px; }
+    .j-body { font-size: 15px; }
+    .j-tags { margin-top: auto; padding-top: 16px; }
+    .j-end { flex: 0 0 1px; }
+    .j-swipe { display: block; margin: 14px var(--pad) 0; opacity: 0.5; }
   }
 </style>
 
@@ -76,8 +90,28 @@ const pad = (n: number) => String(n).padStart(2, "0");
   const now = root.querySelector<HTMLElement>("[data-j-now]")!;
   let last = -1;
 
+  // Phones: the counter, bar and highlighted card follow the horizontal swipe.
+  const swipe = root.querySelector<HTMLElement>(".j-swipe");
+  track.addEventListener("scroll", () => {
+    if (!matchMedia("(max-width: 900px)").matches) return;
+    const max = track.scrollWidth - track.clientWidth;
+    const p = max > 0 ? track.scrollLeft / max : 0;
+    bar.style.transform = `scaleX(${Math.max(1 / stops.length, p)})`;
+    const step = stops[1] ? stops[1].offsetLeft - stops[0].offsetLeft : 1;
+    const on = Math.min(stops.length - 1, Math.round(track.scrollLeft / step));
+    if (on !== last) {
+      last = on;
+      stops.forEach((s, k) => s.classList.toggle("on", k === on));
+      now.textContent = String(on + 1).padStart(2, "0");
+    }
+    if (swipe && track.scrollLeft > 20) swipe.style.opacity = "0";
+  }, { passive: true });
+
   function update() {
-    if (matchMedia("(max-width: 900px)").matches) return;
+    if (matchMedia("(max-width: 900px)").matches) {
+      if (last === -1) { last = 0; stops[0]?.classList.add("on"); bar.style.transform = `scaleX(${1 / stops.length})`; }
+      return;
+    }
     const r = root.getBoundingClientRect();
     const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
     const travel = track.scrollWidth - innerWidth;

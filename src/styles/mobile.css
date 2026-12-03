@@ -1,0 +1,35 @@
+/* Phone layout. Written for a thumb and a 375px screen, not shrunk down from desktop. */
+.stage { display: none; }
+
+@media (max-width: 900px) {
+  :root { --pad: 20px; }
+  body { font-size: 16px; line-height: 1.5; }
+  html.m-open, html.m-open body { overflow: hidden; }
+
+  /* Header: a real bar, so text never slides under the name. */
+  .top { grid-template-columns: 1fr auto; padding: 12px var(--pad); padding-top: max(12px, env(safe-area-inset-top)); }
+  .top::before { inset: 0; opacity: 1; background: var(--bg); border-bottom: 1px solid var(--line); transition: background 0.3s; }
+  .brand { position: relative; z-index: 2; }
+  .who { font-weight: 600; letter-spacing: -0.02em; }
+  .top .right > .pill { display: none; }
+  .top > nav, .clock, .where { display: none; }
+
+  /* Windows where the network shows through. Everything else sits on a calm background. */
+  .stage { display: flex; align-items: flex-end; height: 58vh; height: 58svh; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad) 18px; pointer-events: none; }
+  .stage-cap { margin: 0; max-width: 30ch; opacity: 0.55; line-height: 1.5; }
+  .stage-cap::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--hot); vertical-align: 1px; }
+
+  /* Touch targets. */
+  .pill { height: 44px; padding: 0 18px; font-size: 15px; }
+  .links { gap: 8px; }
+
+  [data-rise] { transform: translateY(16px); }
+  .h2 { margin-bottom: 16px; }
+
+  /* Easter-egg replies show as a small toast on phones. */
+  .caption { display: block; left: var(--pad); right: var(--pad); bottom: max(16px, env(safe-area-inset-bottom)); max-width: none; padding: 12px 14px; border-radius: 12px; text-align: left; background: var(--fg); color: var(--bg); opacity: 0; transform: translateY(12px); transition: opacity 0.3s, transform 0.45s var(--ease); }
+  .caption.quip { opacity: 1; transform: none; }
+  .caption.swap { opacity: 0; }
+
+  .hint, .dots { display: none; }
+}

@@ -4,6 +4,8 @@ import "@fontsource/geist/500.css";
 import "@fontsource/geist/600.css";
 import "@fontsource/geist-mono/400.css";
 import "../styles/site.css";
+import "../styles/mobile.css";
+import MobileMenu from "../components/MobileMenu.astro";
 import { site } from "../data/site";
 
 interface Props {
@@ -22,7 +24,7 @@ const canonical = new URL(Astro.url.pathname, site.url).toString();
 <html lang="en" data-tone="light">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -46,7 +48,7 @@ const canonical = new URL(Astro.url.pathname, site.url).toString();
         <span class="where mono" data-where aria-hidden="true"></span>
       </span>
       <nav aria-label="Main"><a href="/#work">Work</a><a href="/#about">About</a><a href="/#contact">Contact</a></nav>
-      <span class="right"><span class="mono clock" data-clock></span><a class="pill" href={site.resume} target="_blank">Résumé</a></span>
+      <span class="right"><span class="mono clock" data-clock></span><a class="pill" href={site.resume} target="_blank">Résumé</a><MobileMenu /></span>
     </header>
 
     <main id="main">

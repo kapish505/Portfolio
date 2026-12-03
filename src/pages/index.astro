@@ -22,6 +22,7 @@ const stats = [
 
 <Layout caption={CAPTION.home}>
   <section id="home" class="hero" data-dot="Intro" data-palette="home" data-caption={CAPTION.home}>
+    <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">A network that reshapes into each project as you scroll. Tap it. Hold it, too.</p></div>
     <h1 class="split" data-rise aria-label={headline}>
       {headline.split(" ").map((w, i) => (
         <span class="w" aria-hidden="true"><span style={`--i:${i}`} class={w === "Kapish." ? "hl" : undefined}>{w}</span></span>
@@ -48,6 +49,7 @@ const stats = [
   <div id="work">
     {work.map((p, i) => (
       <section class="proj" data-dot={p.title} data-palette={p.slug} data-label={`${String(i + 1).padStart(2, "0")} / 06 · ${p.title}`} data-caption={CAPTION[p.slug]}>
+        <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">{CAPTION[p.slug]}</p></div>
         <div class="proj-in" data-rise>
           <p class="mono meta" data-scramble><span>{String(i + 1).padStart(2, "0")} / 06</span><span>{KIND[p.slug]}</span><span>{p.year}</span></p>
           <h2 data-energy><a href={`/work/${p.slug}/`}>{p.title}</a></h2>
@@ -75,7 +77,7 @@ const stats = [
       <div data-rise>
         <h2 class="h2" data-scramble>About</h2>
         <p class="big">I like problems where a model has to be right <em>and</em> someone has to be able to check it: <a href="/work/hydrawatch/" data-preview="hydrawatch">a leak alarm a utility can trust</a>, <a href="/work/poec/" data-preview="poec">a fraud flag an auditor can verify</a>, <a href="/work/hallmark/" data-preview="hallmark">an AI output that comes with a receipt</a>.</p>
-        <p class="mono hover-note">Hover a phrase to see its project’s network.</p>
+        <p class="mono hover-note"><span class="on-desk">Hover a phrase to see its project’s network.</span><span class="on-phone">Tap a phrase to open its project.</span></p>
       </div>
       <ul class="facts" data-rise>
         <li data-spot><span class="mono k">Studying</span><span>B.Tech in Computer Science, LNMIIT Jaipur <span class="dim">· 2025–2029</span></span></li>
@@ -89,7 +91,7 @@ const stats = [
     <div class="numbers" data-rise>
       <div>
         <h2 class="h2" data-scramble>By the numbers</h2>
-        <p class="note">Pulled from GitHub when the site was built. Click the grid for the next one.</p>
+        <p class="note">Pulled from GitHub when the site was built. <span class="on-desk">Click</span><span class="on-phone">Tap</span> the grid for the next one.</p>
       </div>
       <GooeyCounter id="stats" items={stats} />
     </div>
@@ -128,9 +130,10 @@ const stats = [
   </section>
 
   <section id="contact" class="contact" data-dot="Contact" data-palette="home" data-dim="0.3" data-label="Contact" data-caption={CAPTION.home}>
+    <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">That’s the whole network. Your move.</p></div>
     <p class="mono eyebrow" data-rise>Open to internships and interesting problems</p>
     <h2 class="say" data-rise>Say hello.</h2>
-    <a class="mail" href={`mailto:${site.email}`} data-rise>{site.email}</a>
+    <a class="mail" href={`mailto:${site.email}`} data-rise>{site.email.split("@")[0]}<wbr />@{site.email.split("@")[1]}</a>
     <p class="links" data-rise>
       <button class="pill solid" data-copy={site.email}>Copy email</button>
       <a class="pill" href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
@@ -235,16 +238,72 @@ const stats = [
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: auto; padding-top: 96px; opacity: 0.5; }
   .foot a:hover { color: var(--hot); opacity: 1; }
 
+  .on-phone { display: none; }
+
+  /* ---------- phone ---------- */
   @media (max-width: 900px) {
-    .proj { min-height: 120vh; }
-    .proj-in { width: 100%; padding: 24px; margin: 0 -8px; border-radius: 16px; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-    .nums { grid-template-columns: 1fr 1fr; }
-    .cols, .numbers { grid-template-columns: 1fr; }
-    .sk-grid { grid-template-columns: 1fr 1fr; }
-    .facts li { grid-template-columns: 1fr; gap: 2px; }
-    .more a { grid-template-columns: 1fr; gap: 4px; }
-    .bg { text-align: left; }
-      .quick { gap: 20px; }
+    .on-desk { display: none; }
+    .on-phone { display: inline; }
+
+    .hero { min-height: 0; padding: 0 0 72px; justify-content: flex-start; }
+    .hero h1 { font-size: clamp(32px, 9.4vw, 44px); line-height: 1.02; letter-spacing: -0.05em; }
+    .hero h1 .w { margin-right: 0.2em; }
+    .lede { margin-top: 18px; font-size: 16px; opacity: 0.72; }
+    .quick { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 26px; padding-top: 16px; }
     .quick dt { font-size: 26px; }
+    .quick dd { font-size: 12px; }
+    .cta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 26px; }
+    .cta .big-pill { justify-content: center; height: 50px; padding: 0 12px; }
+    .cta .ask { grid-column: 1 / -1; justify-content: center; margin: 6px 0 0; }
+    .hero-foot { display: none; }
+
+    .proj { min-height: 0; display: block; padding: 0 0 80px; }
+    .proj-in { width: 100%; }
+    .meta { gap: 4px 14px; margin-bottom: 12px; font-size: 11.5px; }
+    .proj h2 { font-size: clamp(46px, 14vw, 60px); letter-spacing: -0.06em; }
+    .kicker { font-size: 19px; margin-top: 12px; }
+    .pitch { font-size: 15.5px; margin-top: 12px; }
+    .hi { margin-top: 16px; gap: 10px; }
+    .hi li { font-size: 14.5px; }
+    .nums { gap: 12px; margin-top: 20px; }
+    .nums dt { font-size: 22px; }
+    .nums dd { font-size: 12px; }
+    .proj .links { margin-top: 22px; }
+    .proj .links .pill { flex: 1 1 40%; justify-content: center; }
+    .proj .links .pill.solid { flex-basis: 100%; height: 50px; }
+
+    .about { padding: 72px 0 40px; }
+    .cols, .numbers { grid-template-columns: 1fr; gap: 28px; }
+    .big { font-size: 26px; line-height: 1.2; }
+    .hover-note { margin-top: 14px; }
+    .facts li { grid-template-columns: 1fr; gap: 2px; padding: 14px 0; margin: 0; border-radius: 0; font-size: 15.5px; }
+    .numbers, .skills, .more { margin-top: 80px; }
+    .note { max-width: none; }
+
+    .sk-head { display: block; }
+    .sk-head .note { margin-top: 8px; }
+    .langs { gap: 6px 14px; }
+    .langs .sk-k { width: 100%; margin: 0 0 4px; }
+    .lang { font-size: 17px; }
+    .sk-grid { grid-template-columns: 1fr; gap: 0; margin-top: 0; }
+    .sk-col { padding: 18px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+    .sk-col::before { display: none; }
+    .sk-col ul { gap: 10px; }
+    .sk-col li { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
+    .sk-n { font-size: 15.5px; }
+    .sk-u { margin: 0; text-align: right; font-size: 12px; max-width: 52%; }
+
+    .more a { grid-template-columns: 1fr; gap: 4px; padding: 16px 0; }
+    .more a:hover { padding-left: 0; }
+    .bt { font-size: 18px; }
+    .bl { font-size: 14.5px; }
+    .bg { text-align: left; order: -1; font-size: 11.5px; }
+
+    .contact { min-height: 0; padding: 0 0 24px; justify-content: flex-start; }
+    .contact .stage { height: 46vh; height: 46svh; }
+    .mail { font-size: clamp(22px, 6.9vw, 34px); letter-spacing: -0.045em; overflow-wrap: normal; }
+    .contact .links .pill { flex: 1 1 40%; justify-content: center; }
+    .contact .links .pill.solid { flex-basis: 100%; height: 50px; }
+    .foot { padding-top: 64px; }
   }
 </style>

@@ -1,0 +1,88 @@
+---
+// Phone-only menu: a full-screen sheet with every project one tap away.
+import { projects } from "../data/projects";
+import { ORDER } from "../data/scenes";
+import { site } from "../data/site";
+const work = ORDER.map((slug) => projects.find((p) => p.slug === slug)!);
+---
+
+<button class="m-btn" type="button" aria-expanded="false" aria-controls="m-sheet" data-m-btn>
+  <span class="m-lines" aria-hidden="true"><i></i><i></i></span>
+  <span class="m-word">Menu</span>
+</button>
+
+<div class="m-sheet" id="m-sheet" data-m-sheet hidden>
+  <nav aria-label="Menu">
+    <p class="mono m-k">Work</p>
+    <ol class="m-work">
+      {work.map((p, i) => (
+        <li style={`--i:${i}`}><a href={`/work/${p.slug}/`}><span class="mono">{String(i + 1).padStart(2, "0")}</span>{p.title}</a></li>
+      ))}
+    </ol>
+    <ul class="m-main">
+      <li style="--i:6"><a href="/#journey">Journey</a></li>
+      <li style="--i:7"><a href="/#about">About</a></li>
+      <li style="--i:8"><a href="/#contact">Contact</a></li>
+    </ul>
+    <p class="m-out mono" style="--i:9">
+      <a href={site.resume} target="_blank">Résumé ↗</a>
+      <a href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
+      <a href={site.x} target="_blank" rel="noopener">X ↗</a>
+    </p>
+  </nav>
+</div>
+
+<style>
+  .m-btn { display: none; }
+  .m-sheet { display: none; }
+
+  @media (max-width: 900px) {
+    .m-btn { all: unset; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 10px; cursor: pointer; font: 500 14px/1 "Geist", sans-serif; position: relative; z-index: 2; -webkit-tap-highlight-color: transparent; }
+    .m-lines { position: relative; width: 16px; height: 8px; }
+    .m-lines i { position: absolute; left: 0; right: 0; height: 1.5px; background: currentColor; border-radius: 2px; transition: transform 0.45s var(--ease), top 0.45s var(--ease); }
+    .m-lines i:first-child { top: 0; }
+    .m-lines i:last-child { top: 6.5px; }
+    .m-btn[aria-expanded="true"] .m-lines i:first-child { top: 3.25px; transform: rotate(45deg); }
+    .m-btn[aria-expanded="true"] .m-lines i:last-child { top: 3.25px; transform: rotate(-45deg); }
+
+    .m-sheet { display: block; position: fixed; inset: 0; z-index: 1; padding: 96px var(--pad) 32px; background: var(--bg); overflow-y: auto; clip-path: inset(0 0 100% 0); transition: clip-path 0.6s var(--ease); }
+    .m-sheet.open { clip-path: inset(0 0 0 0); }
+    .m-sheet[hidden] { display: none; }
+    .m-k { margin: 0 0 10px; opacity: 0.5; text-transform: uppercase; letter-spacing: 0.06em; }
+    .m-work, .m-main { list-style: none; margin: 0; padding: 0; }
+    .m-work li, .m-main li, .m-out { opacity: 0; transform: translateY(14px); transition: opacity 0.5s var(--ease), transform 0.6s var(--ease); transition-delay: calc(0.12s + var(--i) * 0.035s); }
+    .m-sheet.open li, .m-sheet.open .m-out { opacity: 1; transform: none; }
+    .m-work a { display: flex; align-items: baseline; gap: 14px; padding: 9px 0; font-size: 30px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; border-bottom: 1px solid var(--line); }
+    .m-work .mono { color: var(--hot); min-width: 22px; }
+    .m-main { margin-top: 28px; }
+    .m-main a { display: block; padding: 6px 0; font-size: 20px; font-weight: 500; letter-spacing: -0.02em; opacity: 0.8; }
+    .m-out { display: flex; gap: 22px; margin: 32px 0 0; opacity: 0.7; }
+    .m-work a:active, .m-main a:active { color: var(--hot); }
+  }
+</style>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>("[data-m-btn]");
+  const sheet = document.querySelector<HTMLElement>("[data-m-sheet]");
+  if (btn && sheet) {
+    const lenis = () => (window as any).__lenis;
+    const word = btn.querySelector(".m-word")!;
+    const set = (open: boolean) => {
+      btn.setAttribute("aria-expanded", String(open));
+      word.textContent = open ? "Close" : "Menu";
+      document.documentElement.classList.toggle("m-open", open);
+      if (open) {
+        sheet.hidden = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add("open")));
+        lenis()?.stop();
+      } else {
+        sheet.classList.remove("open");
+        lenis()?.start();
+        setTimeout(() => { if (!sheet.classList.contains("open")) sheet.hidden = true; }, 600);
+      }
+    };
+    btn.addEventListener("click", () => set(btn.getAttribute("aria-expanded") !== "true"));
+    sheet.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("a")) set(false); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+  }
+</script>
