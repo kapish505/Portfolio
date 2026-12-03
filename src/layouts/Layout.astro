@@ -1,0 +1,64 @@
+---
+import "@fontsource/geist/400.css";
+import "@fontsource/geist/500.css";
+import "@fontsource/geist/600.css";
+import "@fontsource/geist-mono/400.css";
+import "../styles/site.css";
+import { site } from "../data/site";
+
+interface Props {
+  title?: string;
+  description?: string;
+  caption?: string;
+  sceneX?: number;
+  scatter?: number;
+}
+const { title, description = `${site.name}: machine learning for real-world networks, and the software that makes its answers checkable.`, caption = "", sceneX = 1.6, scatter = 0 } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ML & full-stack engineer`;
+const canonical = new URL(Astro.url.pathname, site.url).toString();
+---
+
+<!doctype html>
+<html lang="en" data-tone="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#ecebe6" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <!-- TODO(kapish): add public/og.png (1200×630) and an og:image tag -->
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body data-scene-x={sceneX} data-scatter={scatter}>
+    <a class="skip" href="#main">Skip to content</a>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="progress" data-progress aria-hidden="true"></div>
+
+    <header class="top">
+      <span class="brand">
+        <a href="/" class="who">Kapish Bansal</a>
+        <span class="where mono" data-where aria-hidden="true"></span>
+      </span>
+      <nav aria-label="Main"><a href="/#work">Work</a><a href="/#about">About</a><a href="/#contact">Contact</a></nav>
+      <span class="right"><span class="mono clock" data-clock></span><a class="pill" href={site.resume} target="_blank">Résumé</a></span>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    {caption && <p class="caption mono" data-caption-out aria-hidden="true">{caption}</p>}
+    <nav class="dots" data-dots aria-label="Sections"></nav>
+    <p class="hint mono" data-hint aria-hidden="true">Drag to spin · click to ping</p>
+
+    <script>
+      import "../scripts/site";
+    </script>
+  </body>
+</html>
