@@ -1,0 +1,171 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { projects, type Project } from "../../data/projects";
+import { ORDER, KIND, CAPTION } from "../../data/scenes";
+
+export function getStaticPaths() {
+  return ORDER.map((slug, i) => ({
+    params: { slug },
+    props: {
+      p: projects.find((x) => x.slug === slug)!,
+      n: i + 1,
+      next: projects.find((x) => x.slug === ORDER[(i + 1) % ORDER.length])!,
+      prev: projects.find((x) => x.slug === ORDER[(i - 1 + ORDER.length) % ORDER.length])!,
+    },
+  }));
+}
+interface Props { p: Project; n: number; next: Project; prev: Project }
+const { p, n, next, prev } = Astro.props;
+const num = String(n).padStart(2, "0");
+---
+
+<Layout title={p.title} description={`${p.title}: ${p.kicker}`} caption={CAPTION[p.slug]} sceneX={1.7}>
+  <section class="c-hero" data-dot="Overview" data-palette={p.slug} data-label={`${num} / 06 · ${p.title}`} data-caption={CAPTION[p.slug]}>
+    <a class="mono back" href={`/#work`}>← All work</a>
+    <p class="mono meta" data-rise data-scramble><span>{num} / 06</span><span>{KIND[p.slug]}</span>{p.event && <span>{p.event}</span>}</p>
+    <h1 class="split" data-rise data-energy aria-label={p.title}>
+      {[p.title].map((w, i) => <span class="w" aria-hidden="true"><span style={`--i:${i}`}>{w}</span></span>)}
+    </h1>
+    <p class="kicker" data-rise>{p.kicker}</p>
+    <dl class="facts mono" data-rise>
+      <div><dt>Role</dt><dd>{p.role}</dd></div>
+      <div><dt>Year</dt><dd>{p.year}</dd></div>
+      <div><dt>Status</dt><dd>{p.live ? "Live demo" : "Runs locally"}</dd></div>
+    </dl>
+    <p class="links" data-rise>
+      {p.live && <a href={p.live} target="_blank" rel="noopener" class="pill solid">Open the live demo ↗</a>}
+      <a href={p.repo} target="_blank" rel="noopener" class={p.live ? "pill" : "pill solid"}>Read the code ↗</a>
+    </p>
+  </section>
+
+  <article class="body" data-dot="Details" data-palette={p.slug} data-dim="0.12" data-label={`${num} / 06 · ${p.title}`} data-caption={CAPTION[p.slug]}>
+    <section class="stats" aria-label="Key numbers" data-rise>
+      {p.numbers.map((x) => (
+        <div><span class="v" data-count>{x.value}</span><span class="l">{x.label}</span></div>
+      ))}
+    </section>
+
+    <section class="two" data-rise>
+      <h2 class="h2" data-scramble>The problem</h2>
+      <p class="lead">{p.problem}</p>
+    </section>
+
+    <section class="two" data-rise>
+      <h2 class="h2" data-scramble>What it is</h2>
+      <p class="text">{p.summary}</p>
+    </section>
+
+    {p.image && (
+      <figure class="figure" data-rise>
+        <a class="shot" href={p.live ?? p.repo} target="_blank" rel="noopener">
+          <img src={p.image.src} alt={p.image.alt} loading="lazy" width="1440" height="900" />
+        </a>
+        <figcaption class="mono">{p.image.alt}</figcaption>
+      </figure>
+    )}
+
+    <section class="two" data-rise>
+      <h2 class="h2" data-scramble>How it flows</h2>
+      <ol class="flow">
+        {p.pipeline.map((s, i) => (
+          <li style={`--i:${i}`}><span class="mono step">{String(i + 1).padStart(2, "0")}</span>{s}</li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="two" data-rise>
+      <h2 class="h2" data-scramble>What I built</h2>
+      <div class="built">
+        {p.built.map((b, i) => (
+          <div class="card" data-spot>
+            <span class="mono step">{String(i + 1).padStart(2, "0")}</span>
+            <h3>{b.title}</h3>
+            <p>{b.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="two" data-rise>
+      <h2 class="h2" data-scramble>Stack</h2>
+      <ul class="stack mono">{p.stack.map((s) => <li>{s}</li>)}</ul>
+    </section>
+
+    <section class="two" data-rise>
+      <h2 class="h2" data-scramble>Limits</h2>
+      <p class="text honest">{p.honest}</p>
+    </section>
+  </article>
+
+  <section class="next" data-dot="Next project" data-palette={next.slug} data-label={`Next · ${next.title}`} data-caption={CAPTION[next.slug]}>
+    <p class="mono eyebrow" data-rise>Next project</p>
+    <a class="next-link" href={`/work/${next.slug}/`} data-preview={next.slug} data-rise>
+      <span class="nt">{next.title}</span>
+      <span class="nk">{next.kicker}</span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+    <p class="mono pn" data-rise>
+      <a href={`/work/${prev.slug}/`} data-preview={prev.slug}>← {prev.title}</a>
+      <a href="/#work">All work</a>
+    </p>
+  </section>
+</Layout>
+
+<style>
+  .c-hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 120px 0 80px; max-width: 760px; }
+  .back { position: absolute; top: 96px; opacity: 0.6; }
+  .back:hover { opacity: 1; color: var(--hot); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 18px; opacity: 0.62; }
+  h1 { margin: 0; font-weight: 600; font-size: clamp(60px, 9vw, 150px); line-height: 0.9; letter-spacing: -0.06em; }
+  .kicker { font-size: clamp(20px, 1.9vw, 28px); line-height: 1.3; letter-spacing: -0.02em; margin: 24px 0 0; max-width: 28ch; }
+  .facts { display: flex; flex-wrap: wrap; gap: 28px; margin: 34px 0 0; }
+  .facts dt { opacity: 0.5; margin-bottom: 4px; }
+  .facts dd { margin: 0; }
+
+  .body { padding: 10vh 0 18vh; max-width: 1180px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stats > div { display: flex; flex-direction: column; gap: 6px; }
+  .v { font-size: clamp(34px, 3.6vw, 56px); font-weight: 600; letter-spacing: -0.045em; line-height: 1; color: var(--hot); font-variant-numeric: tabular-nums; }
+  .l { font-size: 14px; opacity: 0.66; line-height: 1.4; }
+  .two { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; margin-top: 12vh; }
+  .two .h2 { padding-top: 6px; }
+  .lead { margin: 0; font-size: clamp(24px, 2.4vw, 36px); line-height: 1.2; letter-spacing: -0.025em; font-weight: 500; max-width: 30ch; }
+  .text { margin: 0; font-size: 18px; max-width: 62ch; opacity: 0.86; }
+  .honest { padding-left: 18px; border-left: 2px solid var(--hot); }
+  .figure { margin: 12vh 0 0; }
+  .figure .shot { transform: none; }
+  .figure figcaption { margin-top: 12px; opacity: 0.5; max-width: 80ch; }
+
+  .flow { list-style: none; margin: 0; padding: 0; position: relative; }
+  .flow::before { content: ""; position: absolute; left: 13px; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
+  .flow::after { content: ""; position: absolute; left: 10px; top: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--hot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hot) 25%, transparent); animation: travel 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+  @keyframes travel { 0% { top: 10px; opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { top: calc(100% - 18px); opacity: 0; } }
+  .flow li { position: relative; display: flex; gap: 22px; align-items: baseline; padding: 12px 0 12px 0; font-size: 18px; }
+  .step { min-width: 28px; opacity: 0.5; text-align: center; background: var(--bg); position: relative; z-index: 1; }
+
+  .built { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card { padding: 22px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); transition: border-color 0.3s, transform 0.5s var(--ease); }
+  .card:hover { border-color: color-mix(in srgb, var(--hot) 60%, transparent); transform: translateY(-3px); }
+  .card h3 { margin: 10px 0 6px; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+  .card p { margin: 0; font-size: 15px; opacity: 0.78; }
+  .stack { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; }
+  .stack li { padding: 6px 10px; border-radius: 6px; background: var(--soft); }
+
+  .next { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 120px 0 60px; }
+  .next-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 24px; max-width: 900px; }
+  .nt { font-weight: 600; font-size: clamp(56px, 9vw, 150px); letter-spacing: -0.06em; line-height: 0.9; transition: color 0.3s; }
+  .nk { grid-column: 1; font-size: 20px; opacity: 0.7; max-width: 34ch; }
+  .arrow { grid-row: 1; grid-column: 2; font-size: clamp(40px, 5vw, 80px); transition: transform 0.5s var(--ease), color 0.3s; }
+  .next-link:hover .nt, .next-link:hover .arrow { color: var(--hot); }
+  .next-link:hover .arrow { transform: translateX(14px); }
+  .pn { display: flex; gap: 28px; margin-top: 48px; }
+  .pn a { opacity: 0.6; }
+  .pn a:hover { opacity: 1; color: var(--hot); }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .two { grid-template-columns: 1fr; gap: 12px; }
+    .built { grid-template-columns: 1fr; }
+    .back { top: 76px; }
+  }
+</style>

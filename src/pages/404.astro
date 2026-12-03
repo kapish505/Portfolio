@@ -1,0 +1,26 @@
+---
+import Layout from "../layouts/Layout.astro";
+import GooeyCounter from "../components/GooeyCounter.astro";
+import { CAPTION } from "../data/scenes";
+---
+
+<Layout title="Page not found" description="This page isn't part of the network." caption={CAPTION.lost} sceneX={1.8} scatter={0.7}>
+  <section class="lost" data-palette="home" data-caption={CAPTION.lost}>
+    <div class="box" data-rise>
+      <GooeyCounter id="lost" items={[{ value: 404, label: "page not found" }, { value: 0, label: "pages at this address" }]} />
+    </div>
+    <h1 data-rise>This page isn't part of the network.</h1>
+    <p class="dim" data-rise>The link may be old, or it was mistyped. Everything that exists is one click away.</p>
+    <p class="links" data-rise>
+      <a class="pill solid" href="/">Go home</a>
+      <a class="pill" href="/#work">See the work</a>
+    </p>
+  </section>
+</Layout>
+
+<style>
+  .lost { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 120px 0 80px; max-width: 640px; }
+  .box { width: min(520px, 100%); margin-bottom: 40px; }
+  h1 { margin: 0; font-weight: 600; font-size: clamp(32px, 3.6vw, 56px); line-height: 1.02; letter-spacing: -0.04em; }
+  .dim { margin: 18px 0 0; font-size: 18px; }
+</style>
