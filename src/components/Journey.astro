@@ -1,0 +1,99 @@
+---
+// Journey: the section pins and the stops slide sideways as you scroll down. Phones get a plain vertical list.
+import { journey } from "../data/journey";
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<section id="journey" class="journey" data-dot="Journey" data-palette="home" data-dim="0.18" data-label="The journey" data-caption="A network. It changes shape as you scroll, into the structure behind each project.">
+  <div class="j-pin">
+    <div class="j-top">
+      <p class="h2" data-scramble>The journey</p>
+      <p class="j-count mono"><span data-j-now>01</span> / {pad(journey.length)}</p>
+    </div>
+    <div class="j-bar" aria-hidden="true"><span data-j-bar></span></div>
+
+    <ol class="j-track" data-j-track>
+      <li class="j-intro">
+        <h2>From a first commit to a startup, in a little over a year.</h2>
+        <p class="mono">Scroll →</p>
+      </li>
+      {journey.map((j, i) => (
+        <li class="j-stop" data-j-stop={i}>
+          <p class="j-when">{j.when}</p>
+          <p class="mono j-no">{pad(i + 1)}</p>
+          <h3>{j.title}</h3>
+          <p class="j-where mono">{j.where}</p>
+          <p class="j-body">{j.body}</p>
+          <p class="j-tags mono">{j.tags.join(" · ")}</p>
+        </li>
+      ))}
+      <li class="j-end" aria-hidden="true"></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+  .journey { position: relative; height: 420vh; margin: 0 calc(var(--pad) * -1); }
+  .j-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 100px 0 56px; }
+  .j-top { display: flex; justify-content: space-between; align-items: baseline; padding: 0 var(--pad); }
+  .j-top .h2 { margin: 0; }
+  .j-count { opacity: 0.55; font-variant-numeric: tabular-nums; }
+  .j-bar { margin: 14px var(--pad) 0; height: 1px; background: var(--line); }
+  .j-bar span { display: block; height: 100%; background: var(--hot); transform-origin: 0 50%; transform: scaleX(0); }
+
+  .j-track { list-style: none; margin: 0; padding: 0 var(--pad); flex: 1; display: flex; align-items: stretch; will-change: transform; }
+  .j-intro { flex: 0 0 min(560px, 44vw); display: flex; flex-direction: column; justify-content: center; gap: 22px; padding-right: 64px; }
+  .j-intro h2 { margin: 0; font-weight: 600; font-size: clamp(34px, 3.8vw, 60px); line-height: 1.02; letter-spacing: -0.045em; }
+  .j-intro .mono { opacity: 0.5; }
+
+  .j-stop { flex: 0 0 min(400px, 30vw); display: flex; flex-direction: column; justify-content: flex-end; padding: 0 40px 6px 28px; border-left: 1px solid var(--line); opacity: 0.3; transition: opacity 0.5s; }
+  .j-stop.on { opacity: 1; }
+  .j-when { margin: 0 0 auto; padding-top: 28px; font-weight: 600; font-size: clamp(44px, 5vw, 84px); line-height: 0.9; letter-spacing: -0.06em; color: var(--hot); white-space: nowrap; }
+  .j-no { margin: 0 0 10px; opacity: 0.45; }
+  .j-stop h3 { margin: 0; font-size: clamp(22px, 1.9vw, 30px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+  .j-where { margin: 8px 0 0; opacity: 0.55; }
+  .j-body { margin: 14px 0 0; font-size: 15.5px; line-height: 1.55; opacity: 0.82; }
+  .j-tags { margin: 16px 0 0; opacity: 0.5; }
+  .j-end { flex: 0 0 18vw; }
+
+  @media (max-width: 900px) {
+    .journey { height: auto; margin: 0; }
+    .j-pin { position: static; height: auto; overflow: visible; padding: 100px 0 20px; }
+    .j-top, .j-bar { padding: 0; margin-left: 0; margin-right: 0; }
+    .j-count, .j-bar, .j-intro .mono, .j-end { display: none; }
+    .j-track { flex-direction: column; padding: 0; gap: 0; transform: none !important; }
+    .j-intro { flex: none; padding: 20px 0 28px; }
+    .j-stop { flex: none; opacity: 1; padding: 24px 0 24px 18px; border-left: 1px solid var(--line); }
+    .j-when { margin: 0 0 14px; padding: 0; font-size: 40px; }
+  }
+</style>
+
+<script>
+  const root = document.getElementById("journey")!;
+  const track = root.querySelector<HTMLElement>("[data-j-track]")!;
+  const stops = [...root.querySelectorAll<HTMLElement>("[data-j-stop]")];
+  const bar = root.querySelector<HTMLElement>("[data-j-bar]")!;
+  const now = root.querySelector<HTMLElement>("[data-j-now]")!;
+  let last = -1;
+
+  function update() {
+    if (matchMedia("(max-width: 900px)").matches) return;
+    const r = root.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+    const travel = track.scrollWidth - innerWidth;
+    track.style.transform = `translate3d(${-p * travel}px, 0, 0)`;
+    bar.style.transform = `scaleX(${p})`;
+    // The stop nearest the left third of the screen is "current".
+    const mark = innerWidth * 0.38;
+    let on = 0;
+    stops.forEach((s, k) => { if (s.getBoundingClientRect().left <= mark) on = k; });
+    if (on !== last) {
+      last = on;
+      stops.forEach((s, k) => s.classList.toggle("on", k === on));
+      now.textContent = String(on + 1).padStart(2, "0");
+    }
+  }
+  addEventListener("scroll", update, { passive: true });
+  addEventListener("resize", update);
+  requestAnimationFrame(function loop() { update(); requestAnimationFrame(loop); });
+</script>
