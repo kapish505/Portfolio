@@ -1,0 +1,250 @@
+---
+import Layout from "../layouts/Layout.astro";
+import GooeyCounter from "../components/GooeyCounter.astro";
+import Journey from "../components/Journey.astro";
+import { projects, bonus, desk } from "../data/projects";
+import { site } from "../data/site";
+import { ORDER, KIND, CAPTION, PITCH } from "../data/scenes";
+import gh from "../data/github.json";
+
+const work = ORDER.map((slug) => projects.find((p) => p.slug === slug)!);
+const nameOf = (code: string) => projects.find((p) => p.no === code)?.title ?? code;
+const languages = ["Python", "TypeScript", "JavaScript", "Go", "Solidity", "Sui Move", "Java", "C / C++", "SQL", "Bash"];
+const headline = "I’m Kapish. I build across machine learning, full-stack web and smart contracts.";
+const since = new Date(gh.contributions.since).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+const best = new Date(gh.contributions.bestDay.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const stats = [
+  { value: gh.contributions.total, label: `GitHub contributions since ${since}` },
+  { value: gh.user.publicRepos, label: "public repositories" },
+  { value: gh.contributions.bestDay.count, label: `contributions on my busiest day (${best})` },
+];
+---
+
+<Layout caption={CAPTION.home}>
+  <section id="home" class="hero" data-dot="Intro" data-palette="home" data-caption={CAPTION.home}>
+    <h1 class="split" data-rise aria-label={headline}>
+      {headline.split(" ").map((w, i) => (
+        <span class="w" aria-hidden="true"><span style={`--i:${i}`} class={w === "Kapish." ? "hl" : undefined}>{w}</span></span>
+      ))}
+    </h1>
+    <p class="lede" data-rise>Second-year CS student at LNMIIT Jaipur. I’ve built leak detection for city water pipes, fraud forensics on transaction graphs, an autonomous DeFi defence system and encrypted file sharing you can revoke. Right now I’m also building PLNK, an events and ticketing platform.</p>
+    <dl class="quick" data-rise>
+      <div><dt data-count>6</dt><dd>projects shipped end to end</dd></div>
+      <div><dt data-count>{gh.user.publicRepos}</dt><dd>public repositories on GitHub</dd></div>
+      <div><dt data-count>{gh.contributions.total}</dt><dd>GitHub contributions since {since}</dd></div>
+    </dl>
+    <p class="links cta" data-rise>
+      <a href="#work" class="pill solid big-pill">See the work <span aria-hidden="true">↓</span></a>
+      <a href={site.github} target="_blank" rel="noopener" class="pill big-pill">GitHub ↗</a>
+      <a href="#contact" class="ask"><span class="ask-t">Open to internships</span><span class="ask-s">Say hello</span><span class="ask-a" aria-hidden="true">→</span></a>
+    </p>
+    <p class="hero-foot mono" data-rise>
+      <a href="#journey" class="down"><span class="ring" aria-hidden="true"></span>Scroll to start</a>
+    </p>
+  </section>
+
+  <Journey />
+
+  <div id="work">
+    {work.map((p, i) => (
+      <section class="proj" data-dot={p.title} data-palette={p.slug} data-label={`${String(i + 1).padStart(2, "0")} / 06 · ${p.title}`} data-caption={CAPTION[p.slug]}>
+        <div class="proj-in" data-rise>
+          <p class="mono meta" data-scramble><span>{String(i + 1).padStart(2, "0")} / 06</span><span>{KIND[p.slug]}</span><span>{p.year}</span></p>
+          <h2 data-energy><a href={`/work/${p.slug}/`}>{p.title}</a></h2>
+          <p class="kicker">{p.kicker}</p>
+          <p class="pitch">{PITCH[p.slug].pitch}</p>
+          <ul class="hi">{PITCH[p.slug].highlights.map((h) => <li>{h}</li>)}</ul>
+          {p.event && <p class="mono badge">{p.event}</p>}
+          <dl class="nums">
+            {p.numbers.slice(0, 3).map((n) => (
+              <div><dt data-count>{n.value}</dt><dd>{n.label}</dd></div>
+            ))}
+          </dl>
+          <p class="links">
+            <a href={`/work/${p.slug}/`} class="pill solid" data-preview={p.slug}>Read the case study</a>
+            {p.live && <a href={p.live} target="_blank" rel="noopener" class="pill">Live ↗</a>}
+            <a href={p.repo} target="_blank" rel="noopener" class="pill">Code ↗</a>
+          </p>
+        </div>
+      </section>
+    ))}
+  </div>
+
+  <section id="about" class="about" data-dot="About" data-palette="home" data-dim="0.14" data-label="About" data-caption={CAPTION.home}>
+    <div class="cols">
+      <div data-rise>
+        <h2 class="h2" data-scramble>About</h2>
+        <p class="big">I like problems where a model has to be right <em>and</em> someone has to be able to check it: <a href="/work/hydrawatch/" data-preview="hydrawatch">a leak alarm a utility can trust</a>, <a href="/work/poec/" data-preview="poec">a fraud flag an auditor can verify</a>, <a href="/work/hallmark/" data-preview="hallmark">an AI output that comes with a receipt</a>.</p>
+        <p class="mono hover-note">Hover a phrase to see its project’s network.</p>
+      </div>
+      <ul class="facts" data-rise>
+        <li data-spot><span class="mono k">Studying</span><span>B.Tech in Computer Science, LNMIIT Jaipur <span class="dim">· 2025–2029</span></span></li>
+        <li data-spot><span class="mono k">Building</span><span><strong>PLNK</strong>, a social and ticketing platform that connects people with curated events</span></li>
+        <li data-spot><span class="mono k">Organising</span><span>Core team for <strong>LNMHacks 8.0</strong> (500+ participants). Ran event management for <strong>Vivacity</strong>, the LNMIIT cultural fest</span></li>
+        <li data-spot><span class="mono k">Hackathons</span><span><strong>1st</strong> of 50+ teams at Roastathon ’25 <span class="dim">·</span> <strong>Top 6</strong> of 80+ at LNMHacks 8.0</span></li>
+        <li data-spot><span class="mono k">Off-screen</span><span>Inline hockey: three-time national champion. Also Arctic Monkeys on repeat. The <strong>505</strong> in my handle is my favourite song of theirs.</span></li>
+      </ul>
+    </div>
+
+    <div class="numbers" data-rise>
+      <div>
+        <h2 class="h2" data-scramble>By the numbers</h2>
+        <p class="note">Pulled from GitHub when the site was built. Click the grid for the next one.</p>
+      </div>
+      <GooeyCounter id="stats" items={stats} />
+    </div>
+
+    <div class="skills" data-rise>
+      <div class="sk-head">
+        <h2 class="h2" data-scramble>Skills</h2>
+        <p class="note">Each skill lists the projects where I actually used it.</p>
+      </div>
+      <p class="langs"><span class="mono sk-k">Languages</span>{languages.map((l) => <span class="lang">{l}</span>)}</p>
+      <div class="sk-grid">
+        {desk.map((c) => (
+          <div class="sk-col" data-spot>
+            <h3 class="mono sk-k">{c.channel}</h3>
+            <ul>
+              {c.skills.map((k) => (
+                <li>
+                  <span class="sk-n">{k.name}</span>
+                  <span class="sk-u">{k.used.map(nameOf).join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="more" data-rise>
+      <h2 class="h2" data-scramble>Also built</h2>
+      <ul>
+        {bonus.map((b) => (
+          <li><a href={b.repo} {...(b.repo.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}><span class="bt">{b.title}</span><span class="bl">{b.line}</span><span class="mono bg">{b.tag}{b.repo.startsWith("http") ? " ↗" : " →"}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section id="contact" class="contact" data-dot="Contact" data-palette="home" data-dim="0.3" data-label="Contact" data-caption={CAPTION.home}>
+    <p class="mono eyebrow" data-rise>Open to internships and interesting problems</p>
+    <h2 class="say" data-rise>Say hello.</h2>
+    <a class="mail" href={`mailto:${site.email}`} data-rise>{site.email}</a>
+    <p class="links" data-rise>
+      <button class="pill solid" data-copy={site.email}>Copy email</button>
+      <a class="pill" href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
+      {site.linkedin && <a class="pill" href={site.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>}
+      <a class="pill" href={site.x} target="_blank" rel="noopener">X ↗</a>
+      <a class="pill" href={site.resume} target="_blank">Résumé ↗</a>
+    </p>
+    <footer class="foot mono">
+      <span>© 2026 Kapish Bansal</span>
+      <a href="#home">Back to top ↑</a>
+    </footer>
+  </section>
+</Layout>
+
+<style>
+  .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 120px 0 80px; max-width: 980px; }
+  .hero { max-width: 860px; }
+  .hero h1 { margin: 0; font-weight: 600; font-size: clamp(40px, 4.9vw, 80px); line-height: 1; letter-spacing: -0.045em; }
+  .hl { color: var(--hot); }
+  .lede { max-width: 54ch; margin: 30px 0 0; font-size: 18px; opacity: 0.74; }
+  .quick { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 40px; margin: 40px 0 0; padding-top: 20px; border-top: 1px solid var(--line); max-width: 640px; }
+  .quick dt { font-size: 32px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .quick dd { margin: 6px 0 0; font-size: 13px; opacity: 0.6; max-width: 16ch; line-height: 1.35; }
+  .cta { align-items: center; margin-top: 34px; gap: 10px 12px; }
+  .big-pill { height: 46px; padding: 0 22px; font-size: 15px; }
+  .cta .ask { margin-left: 14px; }
+  .hero-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; margin: 44px 0 0; }
+  .down { display: inline-flex; align-items: center; gap: 10px; opacity: 0.8; }
+  .down:hover { opacity: 1; color: var(--hot); }
+  .ask { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 6px 0 4px; font-size: 15px; }
+  .ask-t { opacity: 0.6; }
+  .ask-s { position: relative; font-weight: 500; }
+  .ask-s::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1.5px; background: var(--hot); transform: scaleX(0.35); transform-origin: 0 50%; transition: transform 0.45s var(--ease); }
+  .ask-a { color: var(--hot); transition: transform 0.45s var(--ease); }
+  .ask:hover .ask-s::after { transform: scaleX(1); }
+  .ask:hover .ask-a { transform: translateX(5px); }
+  .ring { position: relative; width: 22px; height: 34px; border: 1.5px solid currentColor; border-radius: 12px; }
+  .ring::after { content: ""; position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--hot); animation: wheel 1.8s ease-in-out infinite; }
+  @keyframes wheel { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
+
+  .proj { min-height: 140vh; padding: 90px 0 40px; display: flex; align-items: center; }
+  .proj-in { width: min(600px, 46vw); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 18px; opacity: 0.62; }
+  .proj h2 { margin: 0; font-weight: 600; font-size: clamp(48px, 5.6vw, 96px); line-height: 0.92; letter-spacing: -0.055em; }
+  .proj h2 a { background: linear-gradient(var(--hot), var(--hot)) 0 100% / 0 3px no-repeat; transition: background-size 0.6s var(--ease); }
+  .proj h2 a:hover { background-size: 100% 3px; }
+  .kicker { font-size: clamp(19px, 1.6vw, 23px); line-height: 1.3; letter-spacing: -0.015em; margin: 18px 0 0; max-width: 32ch; font-weight: 500; }
+  .pitch { margin: 14px 0 0; font-size: 16px; line-height: 1.55; opacity: 0.74; max-width: 56ch; }
+  .hi { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; }
+  .hi li { position: relative; padding-left: 22px; font-size: 14.5px; line-height: 1.45; }
+  .hi li::before { content: ""; position: absolute; left: 2px; top: 0.55em; width: 10px; height: 5px; border-left: 1.5px solid var(--hot); border-bottom: 1.5px solid var(--hot); transform: rotate(-45deg); }
+  .badge { display: inline-block; margin: 16px 0 0; padding: 5px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--hot) 50%, transparent); color: var(--hot); }
+  .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; padding: 0; }
+  .chips li { padding: 4px 9px; border-radius: 6px; background: var(--soft); opacity: 0.85; }
+  .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+  .nums dt { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; color: var(--hot); font-variant-numeric: tabular-nums; }
+  .nums dd { margin: 4px 0 0; font-size: 13px; line-height: 1.4; opacity: 0.66; }
+
+  .about { padding: 22vh 0 18vh; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); max-width: 1240px; }
+  .big { font-size: clamp(26px, 2.8vw, 42px); line-height: 1.16; letter-spacing: -0.03em; font-weight: 500; margin: 0; }
+  .facts { list-style: none; margin: 0; padding: 0; }
+  .big em { font-style: normal; color: var(--hot); }
+  .big a { background: linear-gradient(var(--hot), var(--hot)) 0 100% / 100% 2px no-repeat; transition: color 0.3s, background-size 0.5s var(--ease); }
+  .big a:hover { color: var(--hot); background-size: 100% 0.5em; background-image: linear-gradient(color-mix(in srgb, var(--hot) 14%, transparent), color-mix(in srgb, var(--hot) 14%, transparent)); }
+  .hover-note { margin: 22px 0 0; opacity: 0.45; }
+  .facts li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 16px 12px; margin: 0 -12px; border-bottom: 1px solid var(--line); font-size: 15.5px; line-height: 1.5; border-radius: 8px; transition: background 0.3s; }
+  .facts li:hover { background: var(--soft); }
+  .facts li:hover .k { color: var(--hot); opacity: 1; }
+  .facts strong { font-weight: 600; }
+  .facts li:first-child { border-top: 1px solid var(--line); }
+  .k { opacity: 0.5; transition: color 0.3s, opacity 0.3s; }
+  .numbers { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: clamp(32px, 6vw, 96px); margin-top: 16vh; max-width: 1240px; align-items: start; }
+  .note { margin: 0; opacity: 0.6; font-size: 15px; max-width: 30ch; }
+  .skills { margin-top: 16vh; max-width: 1320px; }
+  .sk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; flex-wrap: wrap; }
+  .sk-head .h2 { margin: 0; }
+  .sk-k { opacity: 0.55; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 400; }
+  .langs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; margin: 22px 0 0; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .langs .sk-k { margin-right: 10px; }
+  .lang { font-size: 19px; font-weight: 500; letter-spacing: -0.02em; }
+  .sk-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .sk-col { padding: 20px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 85%, transparent); }
+  .sk-col h3 { margin: 0 0 12px; }
+  .sk-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .sk-n { display: block; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.3; }
+  .sk-u { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; opacity: 0.55; }
+  .sk-col li:hover .sk-u { color: var(--hot); opacity: 1; }
+  .more { margin-top: 16vh; max-width: 1240px; }
+  .more ul { list-style: none; margin: 0; padding: 0; }
+  .more a { display: grid; grid-template-columns: 200px minmax(0, 1fr) 190px; gap: 20px; align-items: baseline; padding: 18px 0; border-top: 1px solid var(--line); transition: padding 0.4s var(--ease); }
+  .more a:hover { padding-left: 12px; }
+  .more a:hover .bt { color: var(--hot); }
+  .bt { font-weight: 600; font-size: 19px; letter-spacing: -0.02em; transition: color 0.2s; }
+  .bl { opacity: 0.7; font-size: 15px; }
+  .bg { text-align: right; opacity: 0.55; }
+
+  .contact { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 140px 0 28px; }
+  .say { margin: 0 0 8px; font-weight: 500; font-size: clamp(22px, 2.2vw, 32px); letter-spacing: -0.02em; opacity: 0.7; }
+  .mail { font-weight: 600; font-size: clamp(30px, 6vw, 96px); letter-spacing: -0.05em; line-height: 1.02; overflow-wrap: anywhere; transition: color 0.3s; }
+  .mail:hover { color: var(--hot); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: auto; padding-top: 96px; opacity: 0.5; }
+  .foot a:hover { color: var(--hot); opacity: 1; }
+
+  @media (max-width: 900px) {
+    .proj { min-height: 120vh; }
+    .proj-in { width: 100%; padding: 24px; margin: 0 -8px; border-radius: 16px; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .nums { grid-template-columns: 1fr 1fr; }
+    .cols, .numbers { grid-template-columns: 1fr; }
+    .sk-grid { grid-template-columns: 1fr 1fr; }
+    .facts li { grid-template-columns: 1fr; gap: 2px; }
+    .more a { grid-template-columns: 1fr; gap: 4px; }
+    .bg { text-align: left; }
+      .quick { gap: 20px; }
+    .quick dt { font-size: 26px; }
+  }
+</style>
