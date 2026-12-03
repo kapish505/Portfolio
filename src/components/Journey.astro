@@ -1,4 +1,5 @@
 ---
+import Icon from "./Icon.astro";
 // Journey: the section pins and the stops slide sideways as you scroll down. Phones get a plain vertical list.
 import { journey } from "../data/journey";
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -15,7 +16,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
     <ol class="j-track" data-j-track>
       <li class="j-intro">
         <h2>From a first commit to a startup, in a little over a year.</h2>
-        <p class="mono">Scroll →</p>
+        <p class="mono">Scroll <Icon name="right" /></p>
       </li>
       {journey.map((j, i) => (
         <li class="j-stop" data-j-stop={i}>
@@ -29,7 +30,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
       ))}
       <li class="j-end" aria-hidden="true"></li>
     </ol>
-    <p class="j-swipe mono" aria-hidden="true">Swipe →</p>
+    <p class="j-swipe mono" aria-hidden="true">Swipe <Icon name="right" /></p>
   </div>
 </section>
 

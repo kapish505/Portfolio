@@ -1,4 +1,5 @@
 ---
+import Icon from "../components/Icon.astro";
 import Layout from "../layouts/Layout.astro";
 import GooeyCounter from "../components/GooeyCounter.astro";
 import Journey from "../components/Journey.astro";
@@ -22,7 +23,6 @@ const stats = [
 
 <Layout caption={CAPTION.home}>
   <section id="home" class="hero" data-dot="Intro" data-palette="home" data-caption={CAPTION.home}>
-    <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">A network that reshapes into each project as you scroll. Tap it. Hold it, too.</p></div>
     <h1 class="split" data-rise aria-label={headline}>
       {headline.split(" ").map((w, i) => (
         <span class="w" aria-hidden="true"><span style={`--i:${i}`} class={w === "Kapish." ? "hl" : undefined}>{w}</span></span>
@@ -35,9 +35,9 @@ const stats = [
       <div><dt data-count>{gh.contributions.total}</dt><dd>GitHub contributions since {since}</dd></div>
     </dl>
     <p class="links cta" data-rise>
-      <a href="#work" class="pill solid big-pill">See the work <span aria-hidden="true">↓</span></a>
-      <a href={site.github} target="_blank" rel="noopener" class="pill big-pill">GitHub ↗</a>
-      <a href="#contact" class="ask"><span class="ask-t">Open to internships</span><span class="ask-s">Say hello</span><span class="ask-a" aria-hidden="true">→</span></a>
+      <a href="#work" class="pill solid big-pill">See the work <Icon name="down" /></a>
+      <a href={site.github} target="_blank" rel="noopener" class="pill big-pill">GitHub <Icon name="out" /></a>
+      <a href="#contact" class="ask"><span class="ask-t">Open to internships</span><span class="ask-s">Say hello</span><span class="ask-a" aria-hidden="true"><Icon name="right" /></span></a>
     </p>
     <p class="hero-foot mono" data-rise>
       <a href="#journey" class="down"><span class="ring" aria-hidden="true"></span>Scroll to start</a>
@@ -49,7 +49,6 @@ const stats = [
   <div id="work">
     {work.map((p, i) => (
       <section class="proj" data-dot={p.title} data-palette={p.slug} data-label={`${String(i + 1).padStart(2, "0")} / 06 · ${p.title}`} data-caption={CAPTION[p.slug]}>
-        <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">{CAPTION[p.slug]}</p></div>
         <div class="proj-in" data-rise>
           <p class="mono meta" data-scramble><span>{String(i + 1).padStart(2, "0")} / 06</span><span>{KIND[p.slug]}</span><span>{p.year}</span></p>
           <h2 data-energy><a href={`/work/${p.slug}/`}>{p.title}</a></h2>
@@ -64,8 +63,8 @@ const stats = [
           </dl>
           <p class="links">
             <a href={`/work/${p.slug}/`} class="pill solid" data-preview={p.slug}>Read the case study</a>
-            {p.live && <a href={p.live} target="_blank" rel="noopener" class="pill">Live ↗</a>}
-            <a href={p.repo} target="_blank" rel="noopener" class="pill">Code ↗</a>
+            {p.live && <a href={p.live} target="_blank" rel="noopener" class="pill">Live <Icon name="out" /></a>}
+            <a href={p.repo} target="_blank" rel="noopener" class="pill">Code <Icon name="out" /></a>
           </p>
         </div>
       </section>
@@ -123,27 +122,26 @@ const stats = [
       <h2 class="h2" data-scramble>Also built</h2>
       <ul>
         {bonus.map((b) => (
-          <li><a href={b.repo} {...(b.repo.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}><span class="bt">{b.title}</span><span class="bl">{b.line}</span><span class="mono bg">{b.tag}{b.repo.startsWith("http") ? " ↗" : " →"}</span></a></li>
+          <li><a href={b.repo} {...(b.repo.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}><span class="bt">{b.title}</span><span class="bl">{b.line}</span><span class="mono bg">{b.tag} <Icon name={b.repo.startsWith("http") ? "out" : "right"} /></span></a></li>
         ))}
       </ul>
     </div>
   </section>
 
   <section id="contact" class="contact" data-dot="Contact" data-palette="home" data-dim="0.3" data-label="Contact" data-caption={CAPTION.home}>
-    <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">That’s the whole network. Your move.</p></div>
     <p class="mono eyebrow" data-rise>Open to internships and interesting problems</p>
     <h2 class="say" data-rise>Say hello.</h2>
     <a class="mail" href={`mailto:${site.email}`} data-rise>{site.email.split("@")[0]}<wbr />@{site.email.split("@")[1]}</a>
     <p class="links" data-rise>
       <button class="pill solid" data-copy={site.email}>Copy email</button>
-      <a class="pill" href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
-      {site.linkedin && <a class="pill" href={site.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>}
-      <a class="pill" href={site.x} target="_blank" rel="noopener">X ↗</a>
-      <a class="pill" href={site.resume} target="_blank">Résumé ↗</a>
+      <a class="pill" href={site.github} target="_blank" rel="noopener">GitHub <Icon name="out" /></a>
+      {site.linkedin && <a class="pill" href={site.linkedin} target="_blank" rel="noopener">LinkedIn <Icon name="out" /></a>}
+      <a class="pill" href={site.x} target="_blank" rel="noopener">X <Icon name="out" /></a>
+      <a class="pill" href={site.resume} target="_blank">Résumé <Icon name="out" /></a>
     </p>
     <footer class="foot mono">
       <span>© 2026 Kapish Bansal</span>
-      <a href="#home">Back to top ↑</a>
+      <a href="#home">Back to top <Icon name="up" /></a>
     </footer>
   </section>
 </Layout>
@@ -167,7 +165,8 @@ const stats = [
   .ask-t { opacity: 0.6; }
   .ask-s { position: relative; font-weight: 500; }
   .ask-s::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1.5px; background: var(--hot); transform: scaleX(0.35); transform-origin: 0 50%; transition: transform 0.45s var(--ease); }
-  .ask-a { color: var(--hot); transition: transform 0.45s var(--ease); }
+  .ask-a { display: inline-flex; color: var(--hot); transition: transform 0.45s var(--ease); }
+  .ask-a .ic { transform: none !important; }
   .ask:hover .ask-s::after { transform: scaleX(1); }
   .ask:hover .ask-a { transform: translateX(5px); }
   .ring { position: relative; width: 22px; height: 34px; border: 1.5px solid currentColor; border-radius: 12px; }
@@ -245,7 +244,7 @@ const stats = [
     .on-desk { display: none; }
     .on-phone { display: inline; }
 
-    .hero { min-height: 0; padding: 0 0 72px; justify-content: flex-start; }
+    .hero { min-height: 0; padding: 120px 0 64px; justify-content: flex-start; }
     .hero h1 { font-size: clamp(32px, 9.4vw, 44px); line-height: 1.02; letter-spacing: -0.05em; }
     .hero h1 .w { margin-right: 0.2em; }
     .lede { margin-top: 18px; font-size: 16px; opacity: 0.72; }
@@ -257,7 +256,7 @@ const stats = [
     .cta .ask { grid-column: 1 / -1; justify-content: center; margin: 6px 0 0; }
     .hero-foot { display: none; }
 
-    .proj { min-height: 0; display: block; padding: 0 0 80px; }
+    .proj { min-height: 0; display: block; padding: 56px 0 64px; border-top: 1px solid var(--line); margin: 0 calc(var(--pad) * -1); padding-left: var(--pad); padding-right: var(--pad); }
     .proj-in { width: 100%; }
     .meta { gap: 4px 14px; margin-bottom: 12px; font-size: 11.5px; }
     .proj h2 { font-size: clamp(46px, 14vw, 60px); letter-spacing: -0.06em; }
@@ -299,8 +298,7 @@ const stats = [
     .bl { font-size: 14.5px; }
     .bg { text-align: left; order: -1; font-size: 11.5px; }
 
-    .contact { min-height: 0; padding: 0 0 24px; justify-content: flex-start; }
-    .contact .stage { height: 46vh; height: 46svh; }
+    .contact { min-height: 0; padding: 96px 0 24px; justify-content: flex-start; }
     .mail { font-size: clamp(22px, 6.9vw, 34px); letter-spacing: -0.045em; overflow-wrap: normal; }
     .contact .links .pill { flex: 1 1 40%; justify-content: center; }
     .contact .links .pill.solid { flex-basis: 100%; height: 50px; }

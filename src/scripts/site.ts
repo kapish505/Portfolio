@@ -48,8 +48,20 @@ const stops = [...document.querySelectorAll<HTMLElement>("[data-palette]")].map(
 const canvas = document.querySelector<HTMLCanvasElement>("#scene");
 if (canvas && stops.length) run(canvas);
 
+function stubScene() {
+  const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 50);
+  camera.position.set(0, 0, 7.2);
+  const uniforms: Record<string, { value: any }> = {
+    uW: { value: [] }, uMorph: { value: 0 }, uAlpha: { value: 0 }, uEnergy: { value: 0 }, uTime: { value: 0 },
+    uMouse: { value: new THREE.Vector3() }, uRipple: { value: new THREE.Vector4() },
+  };
+  return { uniforms, group: new THREE.Group(), camera, setColors: () => {}, render: () => {} } as unknown as ReturnType<typeof createScene>;
+}
+
 function run(canvas: HTMLCanvasElement) {
-  const S = createScene(canvas, { mobile });
+  // Phones skip the WebGL network entirely: the colours still change per section, but no canvas is drawn.
+  const S = mobile ? stubScene() : createScene(canvas, { mobile });
+  if (mobile) canvas.remove();
   const lenis = reduce ? null : new Lenis({ lerp: 0.09 });
   (window as any).__lenis = lenis;
   const tmp = { bg: new THREE.Color(), ink: new THREE.Color(), hot: new THREE.Color() };
@@ -83,7 +95,7 @@ function run(canvas: HTMLCanvasElement) {
     hint(e);
   });
   addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !isEmpty(e.target)) return;
+    if (mobile || e.button !== 0 || !isEmpty(e.target)) return;
     spin.dragging = true; spin.moved = 0; spin.lx = e.clientX; spin.ly = e.clientY; spin.down = performance.now();
     if (e.pointerType === "mouse") root.classList.add("is-grabbing");
   });
@@ -132,7 +144,7 @@ function run(canvas: HTMLCanvasElement) {
     if (++pings % 5 === 0) say(pick(PING_LINES));
   }
   function pingCentre() {
-    ping(innerWidth / 2 + (mobile ? 0 : innerWidth * 0.18), innerHeight * (mobile ? 0.31 : 0.5));
+    ping(innerWidth / 2 + innerWidth * 0.18, innerHeight / 2);
   }
 
   // A small label that follows the cursor over empty space until the visitor has tried it once.
@@ -283,26 +295,6 @@ function run(canvas: HTMLCanvasElement) {
   const cap = document.querySelector<HTMLElement>("[data-caption-out]");
   let shownLabel = "", shownCap = cap?.textContent || "";
 
-  // Phones: the network sits inside "stage" gaps in the page and moves with them, so it never
-  // sits behind text you're reading. Between stages it fades to a faint texture.
-  const stages = [...document.querySelectorAll<HTMLElement>("[data-stage]")];
-  let vis = 1, lastY = scrollY, stageY = 0.9;
-  const HALF_H = 2.27; // half the visible height at z=0 (fov 35°, camera z 7.2)
-  const stageState = () => {
-    const vh = innerHeight;
-    if (!stages.length) return { v: 0.12, y: 0 }; // pages without stages (404) keep a faint backdrop
-    let best: DOMRect | null = null, v = 0;
-    for (const st of stages) {
-      const r = st.getBoundingClientRect();
-      const o = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) / r.height;
-      if (o > v) { v = o; best = r; }
-    }
-    // Centre the network a little above the stage's middle, leaving room for its caption.
-    const cy = best ? best.top + best.height * 0.42 : vh * 0.3;
-    return { v: smooth(0.5, 0.95, v), y: HALF_H * (1 - (2 * Math.min(vh * 1.2, Math.max(-vh * 0.2, cy))) / vh) };
-  };
-  if (mobile) S.group.scale.setScalar(0.4);
-
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   let themeHex = "";
 
@@ -336,14 +328,7 @@ function run(canvas: HTMLCanvasElement) {
     root.dataset.tone = dark ? "dark" : "light";
     const hex = `#${tmp.bg.getHexString()}`;
     if (themeMeta && hex !== themeHex) { themeHex = hex; themeMeta.content = hex; } // phone browser bar follows the section
-    if (mobile) {
-      const st = stageState();
-      vis += (st.v - vis) * Math.min(1, dt * 6);
-      stageY = st.y; // follow the page exactly, like the network is printed on it
-      S.uniforms.uAlpha.value = 0.06 + 0.9 * vis;
-    } else {
-      S.uniforms.uAlpha.value = Math.max(a.dim + (b.dim - a.dim) * t, preview.amt * 0.55);
-    }
+    S.uniforms.uAlpha.value = Math.max(a.dim + (b.dim - a.dim) * t, preview.amt * 0.55);
 
     const cur = t < 0.5 ? a : b;
     if (whereEl && cur.label !== shownLabel) {
@@ -374,12 +359,7 @@ function run(canvas: HTMLCanvasElement) {
     if (!reduce) S.uniforms.uTime.value += dt;
     const time = S.uniforms.uTime.value;
 
-    if (mobile) {
-      // Scrolling gives the network a gentle turn, since a finger can't drag it.
-      spin.vy += Math.max(-40, Math.min(40, scrollY - lastY)) * 0.00018;
-      lastY = scrollY;
-    }
-    if (!spin.dragging || mobile) {
+    if (!spin.dragging) {
       spin.vx *= 0.94; spin.vy *= 0.94;
       spin.x += spin.vx; spin.y += spin.vy;
       spin.x *= 0.985; // tilt eases back to level; the turn stays where it was left
@@ -389,7 +369,6 @@ function run(canvas: HTMLCanvasElement) {
     S.group.rotation.y = Math.sin(time * 0.12) * 0.35 + mouse.sx * 0.3 + spin.y;
     S.group.rotation.x = Math.sin(time * 0.09) * 0.08 - mouse.sy * 0.15 + spin.x;
     S.group.position.x = offsetX;
-    if (mobile) S.group.position.y = stageY;
 
     if (mouse.on && !reduce) {
       const p = toLocal(((mouse.x + 1) / 2) * innerWidth, ((1 - mouse.y) / 2) * innerHeight);
@@ -468,7 +447,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
     try {
       await navigator.clipboard.writeText(b.dataset.copy!);
       const old = b.textContent;
-      b.textContent = "Copied ✓";
+      b.textContent = "Copied";
       setTimeout(() => (b.textContent = old), 1400);
     } catch {}
   }),

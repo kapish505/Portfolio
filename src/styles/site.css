@@ -41,6 +41,14 @@ main { position: relative; z-index: 1; padding: 0 var(--pad); }
 .clock { opacity: 0.55; white-space: nowrap; }
 @media (max-width: 1180px) { .clock { display: none; } }
 
+/* icons */
+.ic { display: inline-block; width: 0.95em; height: 0.95em; flex: none; vertical-align: -0.12em; transition: transform 0.35s var(--ease); }
+a:hover .ic-out { transform: translate(2px, -2px); }
+a:hover .ic-right { transform: translateX(3px); }
+a:hover .ic-left { transform: translateX(-3px); }
+a:hover .ic-up { transform: translateY(-3px); }
+a:hover .ic-down { transform: translateY(3px); }
+
 /* pills */
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent); font: 500 14px/1 "Geist", sans-serif; color: var(--fg); background: transparent; cursor: pointer; transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.35s var(--ease); }
 .pill:hover { border-color: var(--fg); }

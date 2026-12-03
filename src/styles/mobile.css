@@ -1,6 +1,4 @@
 /* Phone layout. Written for a thumb and a 375px screen, not shrunk down from desktop. */
-.stage { display: none; }
-
 @media (max-width: 900px) {
   :root { --pad: 20px; }
   body { font-size: 16px; line-height: 1.5; }
@@ -13,11 +11,6 @@
   .who { font-weight: 600; letter-spacing: -0.02em; }
   .top .right > .pill { display: none; }
   .top > nav, .clock, .where { display: none; }
-
-  /* Windows where the network shows through. Everything else sits on a calm background. */
-  .stage { display: flex; align-items: flex-end; height: 58vh; height: 58svh; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad) 18px; pointer-events: none; }
-  .stage-cap { margin: 0; max-width: 30ch; opacity: 0.55; line-height: 1.5; }
-  .stage-cap::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--hot); vertical-align: 1px; }
 
   /* Touch targets. */
   .pill { height: 44px; padding: 0 18px; font-size: 15px; }

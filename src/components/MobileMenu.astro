@@ -1,4 +1,5 @@
 ---
+import Icon from "./Icon.astro";
 // Phone-only menu: a full-screen sheet with every project one tap away.
 import { projects } from "../data/projects";
 import { ORDER } from "../data/scenes";
@@ -25,9 +26,9 @@ const work = ORDER.map((slug) => projects.find((p) => p.slug === slug)!);
       <li style="--i:8"><a href="/#contact">Contact</a></li>
     </ul>
     <p class="m-out mono" style="--i:9">
-      <a href={site.resume} target="_blank">Résumé ↗</a>
-      <a href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
-      <a href={site.x} target="_blank" rel="noopener">X ↗</a>
+      <a href={site.resume} target="_blank">Résumé <Icon name="out" /></a>
+      <a href={site.github} target="_blank" rel="noopener">GitHub <Icon name="out" /></a>
+      <a href={site.x} target="_blank" rel="noopener">X <Icon name="out" /></a>
     </p>
   </nav>
 </div>

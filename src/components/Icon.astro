@@ -1,0 +1,14 @@
+---
+// Small line icons drawn as SVG, so phones never swap them for emoji.
+interface Props { name: "out" | "right" | "left" | "up" | "down" }
+const { name } = Astro.props;
+const paths: Record<Props["name"], string> = {
+  out: "M7 17 17 7M8.5 7H17v8.5",
+  right: "M4 12h15M13 6l6 6-6 6",
+  left: "M20 12H5M11 6l-6 6 6 6",
+  up: "M12 20V5M6 11l6-6 6 6",
+  down: "M12 4v15M6 13l6 6 6-6",
+};
+---
+
+<svg class={`ic ic-${name}`} viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true" focusable="false"><path d={paths[name]} /></svg>

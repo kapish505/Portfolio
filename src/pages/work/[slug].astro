@@ -1,4 +1,5 @@
 ---
+import Icon from "../../components/Icon.astro";
 import Layout from "../../layouts/Layout.astro";
 import { projects, type Project } from "../../data/projects";
 import { ORDER, KIND, CAPTION } from "../../data/scenes";
@@ -21,8 +22,7 @@ const num = String(n).padStart(2, "0");
 
 <Layout title={p.title} description={`${p.title}: ${p.kicker}`} caption={CAPTION[p.slug]} sceneX={1.7}>
   <section class="c-hero" data-dot="Overview" data-palette={p.slug} data-label={`${num} / 06 · ${p.title}`} data-caption={CAPTION[p.slug]}>
-    <a class="mono back" href={`/#work`}>← All work</a>
-    <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">{CAPTION[p.slug]}</p></div>
+    <a class="mono back" href={`/#work`}><Icon name="left" /> All work</a>
     <p class="mono meta" data-rise data-scramble><span>{num} / 06</span><span>{KIND[p.slug]}</span>{p.event && <span>{p.event}</span>}</p>
     <h1 class="split" data-rise data-energy aria-label={p.title}>
       {[p.title].map((w, i) => <span class="w" aria-hidden="true"><span style={`--i:${i}`}>{w}</span></span>)}
@@ -34,8 +34,8 @@ const num = String(n).padStart(2, "0");
       <div><dt>Status</dt><dd>{p.live ? "Live demo" : "Runs locally"}</dd></div>
     </dl>
     <p class="links" data-rise>
-      {p.live && <a href={p.live} target="_blank" rel="noopener" class="pill solid">Open the live demo ↗</a>}
-      <a href={p.repo} target="_blank" rel="noopener" class={p.live ? "pill" : "pill solid"}>Read the code ↗</a>
+      {p.live && <a href={p.live} target="_blank" rel="noopener" class="pill solid">Open the live demo <Icon name="out" /></a>}
+      <a href={p.repo} target="_blank" rel="noopener" class={p.live ? "pill" : "pill solid"}>Read the code <Icon name="out" /></a>
     </p>
   </section>
 
@@ -99,15 +99,14 @@ const num = String(n).padStart(2, "0");
   </article>
 
   <section class="next" data-dot="Next project" data-palette={next.slug} data-label={`Next · ${next.title}`} data-caption={CAPTION[next.slug]}>
-    <div class="stage" data-stage aria-hidden="true"><p class="mono stage-cap">{CAPTION[next.slug]}</p></div>
     <p class="mono eyebrow" data-rise>Next project</p>
     <a class="next-link" href={`/work/${next.slug}/`} data-preview={next.slug} data-rise>
       <span class="nt">{next.title}</span>
       <span class="nk">{next.kicker}</span>
-      <span class="arrow" aria-hidden="true">→</span>
+      <span class="arrow" aria-hidden="true"><Icon name="right" /></span>
     </a>
     <p class="mono pn" data-rise>
-      <a href={`/work/${prev.slug}/`} data-preview={prev.slug}>← {prev.title}</a>
+      <a href={`/work/${prev.slug}/`} data-preview={prev.slug}><Icon name="left" /> {prev.title}</a>
       <a href="/#work">All work</a>
     </p>
   </section>
@@ -157,6 +156,7 @@ const num = String(n).padStart(2, "0");
   .next-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 24px; max-width: 900px; }
   .nt { font-weight: 600; font-size: clamp(56px, 9vw, 150px); letter-spacing: -0.06em; line-height: 0.9; transition: color 0.3s; }
   .nk { grid-column: 1; font-size: 20px; opacity: 0.7; max-width: 34ch; }
+  .arrow .ic { transform: none !important; width: 0.9em; height: 0.9em; }
   .arrow { grid-row: 1; grid-column: 2; font-size: clamp(40px, 5vw, 80px); transition: transform 0.5s var(--ease), color 0.3s; }
   .next-link:hover .nt, .next-link:hover .arrow { color: var(--hot); }
   .next-link:hover .arrow { transform: translateX(14px); }
@@ -166,8 +166,8 @@ const num = String(n).padStart(2, "0");
 
   /* ---------- phone ---------- */
   @media (max-width: 900px) {
-    .c-hero { min-height: 0; justify-content: flex-start; padding: 0 0 56px; }
-    .back { position: absolute; top: 78px; z-index: 2; }
+    .c-hero { min-height: 0; justify-content: flex-start; padding: 132px 0 56px; }
+    .back { position: absolute; top: 80px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; }
     h1 { font-size: clamp(54px, 16vw, 72px); }
     .kicker { font-size: 20px; margin-top: 16px; }
     .facts { gap: 18px 28px; margin-top: 24px; }
@@ -189,8 +189,7 @@ const num = String(n).padStart(2, "0");
     .card:hover { transform: none; }
     .card h3 { margin-top: 4px; font-size: 18px; }
 
-    .next { min-height: 0; justify-content: flex-start; padding: 0 0 48px; }
-    .next .stage { height: 46vh; height: 46svh; }
+    .next { min-height: 0; justify-content: flex-start; padding: 72px 0 48px; border-top: 1px solid var(--line); }
     .nt { font-size: clamp(52px, 15vw, 72px); }
     .nk { font-size: 17px; }
     .pn { margin-top: 32px; }
