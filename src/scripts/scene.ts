@@ -180,12 +180,12 @@ export const SHAPES = GENS.length;
 
 const vert = /* glsl */ `
   attribute vec3 p0; attribute vec3 p1; attribute vec3 p2; attribute vec3 p3; attribute vec3 p4; attribute vec3 p5; attribute vec3 p6;
-  attribute vec4 h0; attribute vec3 h1; attribute vec2 info;
+  attribute vec4 h0; attribute vec3 h1; attribute vec2 info; attribute vec4 bfly;
   uniform float uW[7];
-  uniform float uTime, uMorph, uSize, uDpr, uEnergy;
+  uniform float uTime, uMorph, uSize, uDpr, uEnergy, uButterfly, uAspect;
   uniform vec3 uMouse;
   uniform vec4 uRipple;
-  varying float vHot, vPulse, vDepth, vRing;
+  varying float vHot, vPulse, vDepth, vRing, vBflySeed, vIsBfly, vDissolve;
   void main() {
     vec3 p = p0*uW[0] + p1*uW[1] + p2*uW[2] + p3*uW[3] + p4*uW[4] + p5*uW[5] + p6*uW[6];
     float hot = dot(h0, vec4(uW[0], uW[1], uW[2], uW[3])) + dot(h1, vec3(uW[4], uW[5], uW[6]));
@@ -193,8 +193,70 @@ const vert = /* glsl */ `
     vec3 dir = normalize(vec3(sin(s*1.3), cos(s*2.1), sin(s*3.7)) + 0.001);
     p += dir * uMorph * (0.9 + info.y);
     p += 0.025 * vec3(sin(uTime*0.7 + s + p.y*2.0), cos(uTime*0.6 + s + p.x*2.0), sin(uTime*0.5 + s));
-    vec3 d = p - uMouse;
-    p += normalize(d + 0.0001) * exp(-dot(d, d) * 2.5) * 0.35;
+
+    float isBfly = bfly.w >= 0.0 ? 1.0 : 0.0;
+    float bSeed = abs(bfly.w);
+    vIsBfly = isBfly;
+    vBflySeed = bSeed;
+    vDissolve = 1.0;
+
+    // Butterfly morph: ~34 delicate butterflies break out along random wandering flight paths,
+    // while the remaining network strands disperse smoothly into warm fading embers.
+    if (uButterfly > 0.001) {
+      float fly = smoothstep(0.0, 1.0, uButterfly);
+      if (isBfly > 0.5) {
+        float k = info.x;
+        float sgn = k < 0.5 ? 1.0 : -1.0;
+        float u = k < 0.5 ? (k * 2.0) : ((k - 0.5) * 2.0);
+        float ang = u * 3.14159265;
+        // Classic swept forewing (u≈0.28) + narrow waist (u≈0.60) + rounded hindwing (u≈0.82).
+        float lobe = 0.68 + 0.36 * cos((u - 0.28) * 10.2) - 0.16 * smoothstep(0.48, 0.64, u) * (1.0 - smoothstep(0.64, 0.80, u));
+        float wx = sin(ang) * lobe * sgn;
+        float wy = cos(ang) * 0.56 + 0.22 * sin(ang) - 0.06;
+
+        float flapSpeed = 7.2 + fract(bSeed * 13.7) * 4.2;
+        float flapAng = sin(uTime * flapSpeed + bSeed * 25.0) * 1.02;
+        vec3 wing = vec3(wx * cos(flapAng), wy, abs(wx) * sin(flapAng));
+
+        // Wandering random flight curve across different parts of the screen + velocity-aligned banking.
+        float fx = 0.42 + fract(bSeed * 5.3) * 0.45;
+        float fy = 0.35 + fract(bSeed * 9.1) * 0.48;
+        float ph1 = bSeed * 41.0;
+        float ph2 = bSeed * 27.0;
+        float tNow = uTime * 0.72;
+        vec2 cur = vec2(sin(tNow * fx + ph1) * 0.75 + cos(tNow * 0.31 + ph2) * 0.35, cos(tNow * fy + ph2) * 0.55 + sin(tNow * 0.27 + ph1) * 0.28);
+        vec2 vel = vec2(
+          fx * 0.75 * cos(tNow * fx + ph1) - 0.31 * 0.35 * sin(tNow * 0.31 + ph2),
+          -fy * 0.55 * sin(tNow * fy + ph2) + 0.27 * 0.28 * cos(tNow * 0.27 + ph1)
+        );
+        float heading = atan(vel.x, max(0.05, abs(vel.y)) * (vel.y >= 0.0 ? 1.0 : -1.0));
+        float ch = cos(-heading * 0.75), sh = sin(-heading * 0.75);
+        wing.xy = mat2(ch, -sh, sh, ch) * wing.xy;
+        float pitch = 0.52 + 0.18 * sin(uTime * 1.3 + bSeed * 11.0);
+        float cp = cos(pitch), sp = sin(pitch);
+        wing.yz = mat2(cp, -sp, sp, cp) * wing.yz;
+
+        float bScale = 0.18 + 0.12 * fract(bSeed * 7.31);
+        vec3 bCenter = vec3(
+          (bfly.x * 1.95 + cur.x * 0.55) * max(1.0, uAspect),
+          bfly.y * 1.95 + cur.y * 0.50,
+          bfly.z + sin(tNow * 0.8 + ph1) * 0.45
+        );
+        vec3 bPos = bCenter + wing * bScale;
+        float swirl = sin(fly * 3.14159265);
+        float stagger = clamp((fly - fract(bSeed * 3.1) * 0.18) / 0.82, 0.0, 1.0);
+        stagger = stagger * stagger * (3.0 - 2.0 * stagger);
+        p = mix(p, bPos, stagger) + dir * (swirl * 0.38);
+        hot = mix(hot, 0.45 + 0.55 * fract(bSeed * 3.7), stagger);
+      } else {
+        // Non-butterfly strands softly scatter out into fading warm sparks.
+        float disperse = fly * (1.2 + bSeed * 1.4);
+        p += dir * disperse + vec3(0.0, fly * 0.45 * sin(uTime + s), 0.0);
+        vDissolve = 1.0 - smoothstep(0.08, 0.58, fly);
+        hot = mix(hot, 0.4, fly);
+      }
+    }
+
     float age = uTime - uRipple.w;
     vec3 rd = p - uRipple.xyz;
     float ring = exp(-pow(length(rd) - age * 3.0, 2.0) * 7.0) * exp(-age * 1.3) * step(0.0, age);
@@ -206,36 +268,44 @@ const vert = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vDepth = clamp((-mv.z - 4.0) / 6.0, 0.0, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = uSize * uDpr * (1.0 + vPulse * 1.8 + vHot * 0.7) * (7.0 / -mv.z);
+    float bflyPt = mix(1.0, isBfly > 0.5 ? 1.15 : 0.72, uButterfly);
+    gl_PointSize = uSize * uDpr * bflyPt * (1.0 + vPulse * 1.8 + vHot * 0.7) * (7.0 / -mv.z);
   }
 `;
 
 const fragPoints = /* glsl */ `
-  uniform vec3 uInk, uHot; uniform float uAlpha;
-  varying float vHot, vPulse, vDepth, vRing;
+  uniform vec3 uInk, uHot; uniform float uAlpha, uButterfly;
+  varying float vHot, vPulse, vDepth, vRing, vBflySeed, vIsBfly, vDissolve;
   void main() {
     float d = length(gl_PointCoord - 0.5);
     if (d > 0.5) discard;
-    vec3 c = mix(uInk, uHot, clamp(max(vHot, vRing * 1.6), 0.0, 1.0));
-    float a = smoothstep(0.5, 0.2, d) * (0.55 + vPulse * 0.45 + vHot * 0.3) * (1.0 - vDepth * 0.6) * uAlpha;
+    vec3 base = mix(uInk, uHot, clamp(max(vHot, vRing * 1.6), 0.0, 1.0));
+    vec3 gold = mix(vec3(1.0, 0.84, 0.46), vec3(1.0, 0.98, 0.92), fract(vBflySeed * 3.1 + vHot * 0.4));
+    vec3 c = mix(base, gold, uButterfly);
+    float glow = 0.55 + vPulse * 0.45 + vHot * 0.3 + uButterfly * (vIsBfly > 0.5 ? 0.38 : 0.08);
+    float a = smoothstep(0.5, 0.16, d) * glow * (1.0 - vDepth * 0.55) * uAlpha * vDissolve;
     gl_FragColor = vec4(c, a);
   }
 `;
 
 const fragLines = /* glsl */ `
-  uniform vec3 uInk, uHot; uniform float uAlpha;
-  varying float vHot, vPulse, vDepth, vRing;
+  uniform vec3 uInk, uHot; uniform float uAlpha, uButterfly;
+  varying float vHot, vPulse, vDepth, vRing, vBflySeed, vIsBfly, vDissolve;
   void main() {
-    vec3 c = mix(uInk, uHot, clamp(max(vHot, vRing * 1.6), 0.0, 1.0));
-    float a = (0.14 + vHot * 0.3 + vPulse * 0.35) * (1.0 - vDepth * 0.6) * uAlpha;
+    vec3 base = mix(uInk, uHot, clamp(max(vHot, vRing * 1.6), 0.0, 1.0));
+    vec3 gold = mix(vec3(1.0, 0.82, 0.42), vec3(1.0, 0.97, 0.88), fract(vBflySeed * 2.3));
+    vec3 c = mix(base, gold, uButterfly);
+    float lineA = mix(0.14 + vHot * 0.3 + vPulse * 0.35, vIsBfly > 0.5 ? 0.68 : 0.08, uButterfly);
+    float a = lineA * (1.0 - vDepth * 0.55) * uAlpha * vDissolve;
     gl_FragColor = vec4(c, a);
   }
 `;
 
 export function createScene(canvas: HTMLCanvasElement, opts: { mobile: boolean }) {
-  const M = opts.mobile ? 140 : 240;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-  const dpr = Math.min(window.devicePixelRatio, 2);
+  const lowPower = opts.mobile || (navigator.hardwareConcurrency || 8) <= 4;
+  const M = opts.mobile ? 140 : lowPower ? 160 : 240;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, alpha: true, powerPreference: lowPower ? "low-power" : "high-performance" });
+  const dpr = Math.min(window.devicePixelRatio, lowPower ? 1.25 : 1.5);
   renderer.setPixelRatio(dpr);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
@@ -248,21 +318,33 @@ export function createScene(canvas: HTMLCanvasElement, opts: { mobile: boolean }
   shapes.forEach((s, i) => geo.setAttribute(`p${i}`, new THREE.BufferAttribute(s.pos, 3)));
   geo.setAttribute("position", geo.getAttribute("p0"));
   const N = M * L;
-  const h0 = new Float32Array(N * 4), h1 = new Float32Array(N * 3), info = new Float32Array(N * 2);
+  const h0 = new Float32Array(N * 4), h1 = new Float32Array(N * 3), info = new Float32Array(N * 2), bfly = new Float32Array(N * 4);
   const r = rng(7);
   for (let c = 0; c < M; c++) {
     const seed = r();
+    // Promote ~1 in 7 chains (~34 on desktop, ~20 on lighter modes) into full hero butterflies
+    // placed at genuine random positions; the rest scatter into dissolving embers.
+    const isHero = c % 7 === 0;
+    const bx = (r() * 2 - 1) * 0.92;
+    const by = (r() * 2 - 1) * 0.86;
+    const bz = (r() - 0.45) * 1.9;
+    const bw = (isHero ? 1 : -1) * Math.max(0.05, r());
     for (let i = 0; i < L; i++) {
       const n = c * L + i;
       for (let k = 0; k < 4; k++) h0[n * 4 + k] = shapes[k].hot[n];
       for (let k = 0; k < 3; k++) h1[n * 3 + k] = shapes[k + 4].hot[n];
       info[n * 2] = i / (L - 1);
       info[n * 2 + 1] = seed;
+      bfly[n * 4] = bx;
+      bfly[n * 4 + 1] = by;
+      bfly[n * 4 + 2] = bz;
+      bfly[n * 4 + 3] = bw;
     }
   }
   geo.setAttribute("h0", new THREE.BufferAttribute(h0, 4));
   geo.setAttribute("h1", new THREE.BufferAttribute(h1, 3));
   geo.setAttribute("info", new THREE.BufferAttribute(info, 2));
+  geo.setAttribute("bfly", new THREE.BufferAttribute(bfly, 4));
 
   const lineGeo = new THREE.BufferGeometry();
   for (const name of Object.keys(geo.attributes)) lineGeo.setAttribute(name, geo.getAttribute(name));
@@ -279,6 +361,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: { mobile: boolean }
     uSize: { value: opts.mobile ? 2.4 : 2.8 },
     uDpr: { value: dpr },
     uEnergy: { value: 0 },
+    uButterfly: { value: 0 },
+    uAspect: { value: window.innerWidth / Math.max(1, window.innerHeight) },
     uMouse: { value: new THREE.Vector3(99, 99, 0) },
     uRipple: { value: new THREE.Vector4(0, 0, 0, -99) },
     uInk: { value: new THREE.Color() },
@@ -294,6 +378,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: { mobile: boolean }
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    uniforms.uAspect.value = w / Math.max(1, h);
     camera.updateProjectionMatrix();
   };
   resize();
@@ -303,9 +388,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: { mobile: boolean }
     uniforms,
     group,
     camera,
-    setColors(b: THREE.Color, ink: THREE.Color, hot: THREE.Color) {
+    setColors(b: THREE.Color, ink: THREE.Color, hot: THREE.Color, clearAlpha = 1) {
       bg.copy(b);
-      renderer.setClearColor(bg, 1);
+      renderer.setClearColor(bg, clearAlpha);
       uniforms.uInk.value.copy(ink);
       uniforms.uHot.value.copy(hot);
     },

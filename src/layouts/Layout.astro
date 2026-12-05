@@ -14,21 +14,24 @@ interface Props {
   caption?: string;
   sceneX?: number;
   scatter?: number;
+  hideScene?: boolean;
+  tone?: "light" | "dark";
 }
-const { title, description = `${site.name}: machine learning for real-world networks, and the software that makes its answers checkable.`, caption = "", sceneX = 1.6, scatter = 0 } = Astro.props;
+const { title, description = `${site.name}: machine learning for real-world networks, and the software that makes its answers checkable.`, caption = "", sceneX = 1.6, scatter = 0, hideScene = false, tone = "light" } = Astro.props;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ML & full-stack engineer`;
 const canonical = new URL(Astro.url.pathname, site.url).toString();
+const themeBg = tone === "dark" ? "#07090c" : "#ecebe6";
 ---
 
 <!doctype html>
-<html lang="en" data-tone="light">
+<html lang="en" data-tone={tone} style={tone === "dark" ? "--bg:#07090c;--fg:#f1f0ec;--hot:#ff4d2e" : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <meta name="theme-color" content="#ecebe6" />
+    <meta name="theme-color" content={themeBg} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -39,7 +42,8 @@ const canonical = new URL(Astro.url.pathname, site.url).toString();
   </head>
   <body data-scene-x={sceneX} data-scatter={scatter}>
     <a class="skip" href="#main">Skip to content</a>
-    <canvas id="scene" aria-hidden="true"></canvas>
+    <slot name="bg" />
+    {!hideScene && <canvas id="scene" aria-hidden="true"></canvas>}
     <div class="progress" data-progress aria-hidden="true"></div>
 
     <header class="top">
