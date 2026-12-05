@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "data": "node scripts/fetch-github.mjs",
+    "wasm": "cd go/lakeside && GOOS=js GOARCH=wasm go build -ldflags=\"-s -w\" -o ../../public/lakeside.wasm .",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview"
