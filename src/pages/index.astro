@@ -137,26 +137,28 @@ const ghInitial = JSON.stringify({
   </section>
 
   <section id="contact" class="contact" data-dot="Contact" data-palette="lakeside" data-dim="1" data-lakeside-bg data-label="Contact" data-caption={CAPTION.home}>
-    <p class="mono eyebrow" data-rise>Open to internships and interesting problems</p>
-    <h2 class="say" data-rise>Say hello.</h2>
-    <a class="mail" href={`mailto:${site.email}`} data-rise>{site.email.split("@")[0]}<wbr />@{site.email.split("@")[1]}</a>
-    <p class="links" data-rise>
-      <button class="pill solid" data-copy={site.email}>Copy email</button>
-      <a class="pill" href={site.github} target="_blank" rel="noopener">GitHub <Icon name="out" /></a>
-      {site.linkedin && <a class="pill" href={site.linkedin} target="_blank" rel="noopener">LinkedIn <Icon name="out" /></a>}
-      <a class="pill" href={site.x} target="_blank" rel="noopener">X <Icon name="out" /></a>
-      <a class="pill" href={site.resume} target="_blank">Résumé <Icon name="out" /></a>
-    </p>
+    <div class="contact-in">
+      <p class="mono eyebrow" data-rise>Open to internships and interesting problems</p>
+      <h2 class="say" data-rise>Say hello.</h2>
+      <a class="mail" href={`mailto:${site.email}`} data-rise>{site.email.split("@")[0]}<wbr />@{site.email.split("@")[1]}</a>
+      <p class="links" data-rise>
+        <button class="pill solid" data-copy={site.email}>Copy email</button>
+        <a class="pill" href={site.github} target="_blank" rel="noopener">GitHub <Icon name="out" /></a>
+        {site.linkedin && <a class="pill" href={site.linkedin} target="_blank" rel="noopener">LinkedIn <Icon name="out" /></a>}
+        <a class="pill" href={site.x} target="_blank" rel="noopener">X <Icon name="out" /></a>
+        <a class="pill" href={site.resume} target="_blank">Résumé <Icon name="out" /></a>
+      </p>
+    </div>
     <footer class="foot mono">
-      <span>© 2026 Kapish Bansal</span>
+      <span class="foot-copy">© 2026 Kapish Bansal</span>
       <span class="foot-lk" role="group" aria-label="Lakeside background controls">
         <a class="foot-ctl" href="/lakeside">Lakeside view <Icon name="out" /></a>
-        <span aria-hidden="true">·</span>
+        <span class="foot-sep" aria-hidden="true">·</span>
         <button class="foot-ctl" type="button" data-lk-toggle>Stop transitions</button>
-        <span aria-hidden="true">·</span>
+        <span class="foot-sep" aria-hidden="true">·</span>
         <button class="foot-ctl" type="button" data-lk-season>Season: Summer</button>
       </span>
-      <a href="#home">Back to top <Icon name="up" /></a>
+      <a class="foot-top" href="#home">Back to top <Icon name="up" /></a>
     </footer>
   </section>
 </Layout>
@@ -251,15 +253,16 @@ const ghInitial = JSON.stringify({
   .bg { text-align: right; opacity: 0.55; }
 
   .contact { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 140px 0 28px; color: var(--lk-hero-fg, var(--fg)); transition: color 0.75s var(--ease); }
+  .contact-in { margin: auto 0; width: 100%; }
   .contact .eyebrow, .contact .say, .contact .mail { color: var(--lk-hero-fg, var(--fg)); text-shadow: var(--lk-hero-shadow, 0 2px 16px rgb(4 8 12 / 0.85)); transition: color 0.75s var(--ease), text-shadow 0.75s var(--ease), opacity 1s var(--ease), transform 1.2s var(--ease); }
   .contact .pill { color: var(--lk-links-fg, var(--fg)); border-color: var(--lk-links-line, color-mix(in srgb, var(--fg) 38%, transparent)); text-shadow: var(--lk-links-shadow, none); transition: color 0.75s var(--ease), border-color 0.75s var(--ease), background-color 0.4s ease, transform 0.35s var(--ease); }
   .contact .pill:hover { border-color: var(--lk-links-fg, var(--fg)); }
   .contact .pill.solid { background: var(--lk-links-bg, var(--fg)); color: var(--lk-links-inv, var(--bg)); border-color: var(--lk-links-bg, var(--fg)); text-shadow: none; }
   .contact .pill.solid:hover { background: var(--hot); border-color: var(--hot); color: #fff; }
   .say { margin: 0 0 8px; font-weight: 500; font-size: clamp(22px, 2.2vw, 32px); letter-spacing: -0.02em; opacity: 0.92; }
-  .mail { font-weight: 600; font-size: clamp(30px, 6vw, 96px); letter-spacing: -0.05em; line-height: 1.02; overflow-wrap: anywhere; }
+  .mail { display: inline-block; font-weight: 600; font-size: clamp(30px, 6vw, 96px); letter-spacing: -0.05em; line-height: 1.02; overflow-wrap: anywhere; }
   .mail:hover { color: var(--hot); }
-  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: auto; padding-top: 96px; color: var(--lk-foot-fg, var(--fg)); text-shadow: var(--lk-foot-shadow, none); opacity: 0.94; transition: color 0.75s var(--ease), text-shadow 0.75s var(--ease); }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: auto; padding-top: 48px; color: var(--lk-foot-fg, var(--fg)); text-shadow: var(--lk-foot-shadow, none); opacity: 0.94; transition: color 0.75s var(--ease), text-shadow 0.75s var(--ease); }
   .foot a:hover, .foot-ctl:hover { color: var(--hot); opacity: 1; }
   .foot-lk { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   .foot-ctl { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-shadow: inherit; cursor: pointer; opacity: 0.9; transition: color 0.2s, opacity 0.2s; }
@@ -325,12 +328,18 @@ const ghInitial = JSON.stringify({
     .bl { font-size: 14.5px; }
     .bg { text-align: left; order: -1; font-size: 11.5px; }
 
-    .contact { min-height: 100svh; padding: 104px 0 max(22px, env(safe-area-inset-bottom)); justify-content: flex-start; }
-    .mail { font-size: clamp(22px, 6.4vw, 36px); letter-spacing: -0.045em; overflow-wrap: anywhere; }
-    .contact .links .pill { flex: 1 1 40%; justify-content: center; }
-    .contact .links .pill.solid { flex-basis: 100%; height: 50px; }
-    .foot { flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 36px; }
-    .foot-lk { gap: 8px 12px; }
-    .foot-ctl { padding: 6px 2px; }
+    .contact { min-height: 100svh; padding: clamp(76px, 11vh, 108px) 0 max(18px, env(safe-area-inset-bottom)); justify-content: space-between; }
+    .contact .eyebrow { margin-bottom: clamp(12px, 2.6vh, 20px); font-size: clamp(11px, 3.1vw, 12.5px); line-height: 1.4; }
+    .say { font-size: clamp(19px, 5.2vw, 26px); margin-bottom: 6px; }
+    .mail { font-size: clamp(20px, 6.2vw, 34px); letter-spacing: -0.045em; overflow-wrap: anywhere; }
+    .contact .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: clamp(18px, 3vh, 26px); }
+    .contact .links .pill { flex: 1 1 84px; width: auto; height: 42px; padding: 0 10px; justify-content: center; font-size: clamp(13px, 3.5vw, 14.5px); white-space: nowrap; }
+    .contact .links .pill.solid { flex: 1 0 100%; height: 48px; font-size: 15px; }
+    .foot { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "lk lk" "copy top"; align-items: center; gap: 10px 16px; padding-top: 20px; font-size: clamp(11px, 3.1vw, 12.5px); }
+    .foot-copy { grid-area: copy; }
+    .foot-top { grid-area: top; justify-self: end; white-space: nowrap; padding: 6px 0; }
+    .foot-lk { grid-area: lk; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; width: 100%; font-size: clamp(10px, 2.8vw, 12px); padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--lk-foot-fg, var(--fg)) 18%, transparent); }
+    .foot-sep { display: none; }
+    .foot-ctl { padding: 6px 0; white-space: nowrap; }
   }
 </style>

@@ -13,7 +13,7 @@ import Layout from "../layouts/Layout.astro";
   <div class="lk-top-scrim" aria-hidden="true"></div>
   <div class="lk-hud mono" role="group" aria-label="Lakeside controls">
     <button class="lk-ctl" type="button" data-lk-toggle>Stop transitions</button>
-    <span aria-hidden="true">·</span>
+    <span class="lk-sep" aria-hidden="true">·</span>
     <button class="lk-ctl" type="button" data-lk-season>Season: Summer</button>
   </div>
 </Layout>
@@ -54,5 +54,19 @@ import Layout from "../layouts/Layout.astro";
   .lk-ctl:hover {
     color: var(--hot);
     opacity: 1;
+  }
+  @media (max-width: 900px) {
+    .lk-hud {
+      right: var(--pad);
+      justify-content: space-between;
+      gap: 8px 14px;
+      font-size: clamp(11.5px, 3.2vw, 13px);
+    }
+    .lk-sep {
+      display: none;
+    }
+    .lk-ctl {
+      padding: 6px 0;
+    }
   }
 </style>
