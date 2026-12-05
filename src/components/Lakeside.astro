@@ -1,0 +1,431 @@
+---
+// Fullscreen tiny-pixel LED-matrix lakeside background (Go -> WebAssembly).
+// Inspired by @dwcminh.ascii's lakeside.py.
+interface Props {
+  embedded?: boolean;
+  scrim?: boolean;
+}
+const { embedded = false, scrim = false } = Astro.props;
+---
+
+<div
+  class:list={["lk-bg", { "is-embedded": embedded, "has-scrim": scrim }]}
+  data-lakeside
+  data-embedded={embedded ? "true" : undefined}
+  aria-hidden="true"
+>
+  <canvas data-lk-canvas></canvas>
+  {scrim && <div class="lk-scrim"></div>}
+</div>
+
+<style>
+  .lk-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: #06080b;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .lk-bg.is-embedded {
+    opacity: 0;
+    will-change: opacity;
+  }
+  .lk-bg canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* Keep full lakeside vibrancy without dimming the scene colors. */
+  .lk-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(6 10 14 / 0.22) 0%, transparent 11%);
+  }
+</style>
+
+<script>
+  import { loadLakesideWasm, type LakesideWasm } from "../scripts/lakeside";
+
+  type SeasonName = "summer" | "autumn" | "winter";
+  const SEASON_LABELS: Record<SeasonName, string> = {
+    summer: "Summer",
+    autumn: "Autumn",
+    winter: "Winter",
+  };
+  const SEASON_ORDER: SeasonName[] = ["summer", "autumn", "winter"];
+
+  function dominantSeason(loopSec: number, seasonTime: number): SeasonName {
+    const s = ((seasonTime % loopSec) + loopSec) % loopSec;
+    if (s >= 7.2 && s < 19.2) return "autumn";
+    if (s >= 19.2 && s < 31.2) return "winter";
+    return "summer";
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-lakeside]").forEach(async (root) => {
+    const canvas = root.querySelector<HTMLCanvasElement>("[data-lk-canvas]");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const embedded = root.dataset.embedded === "true";
+
+    let engine: LakesideWasm;
+    try {
+      engine = await loadLakesideWasm();
+    } catch (err) {
+      console.error(err);
+      return;
+    }
+
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isLowPower = () =>
+      reduce ||
+      (root.clientWidth || innerWidth) <= 900 ||
+      (navigator.hardwareConcurrency || 8) <= 4;
+
+    const { loopSec: LOOP_SEC, fps: FPS, seasons: SEASONS } = engine;
+    const offscreen = document.createElement("canvas");
+    const octx = offscreen.getContext("2d")!;
+    // Tiny half-res glow buffer eliminates expensive multi-million-pixel canvas blur filters.
+    const glowCanvas = document.createElement("canvas");
+    const gctx = glowCanvas.getContext("2d")!;
+
+    let pw = 0;
+    let ph = 0;
+    let imgData: ImageData;
+    let pixelView: Uint8Array;
+    let gridPattern: CanvasPattern | null = null;
+    let patCW = 0;
+    let patCH = 0;
+
+    function syncGridResolution() {
+      const vw = Math.max(1, root.clientWidth || innerWidth);
+      const vh = Math.max(1, root.clientHeight || innerHeight);
+      const small = vw <= 900;
+      const low = isLowPower();
+      // Adaptive grid resolution keeps Wasm frame times <= ~5-12ms across phones and low-end CPUs,
+      // while matching Go's minimum bounds (pw >= 120, ph >= 90) with square-ish LED cells on portrait.
+      const cell = small ? 4.4 : low ? 4.8 : Math.max(4.0, Math.min(5.0, Math.min(vw, vh) / 185));
+      const maxW = small ? 132 : low ? 200 : 256;
+      const maxH = small ? 196 : low ? 132 : 164;
+      const nextPW = Math.max(120, Math.min(maxW, Math.round(vw / cell)));
+      const nextPH = Math.max(96, Math.min(maxH, Math.round(vh / cell)));
+      if (nextPW !== pw || nextPH !== ph) {
+        pw = nextPW;
+        ph = nextPH;
+        offscreen.width = pw;
+        offscreen.height = ph;
+        glowCanvas.width = Math.max(64, Math.round(pw * 0.55));
+        glowCanvas.height = Math.max(48, Math.round(ph * 0.55));
+        imgData = octx.createImageData(pw, ph);
+        pixelView = new Uint8Array(imgData.data.buffer);
+      }
+    }
+
+    function ensurePattern(cw: number, ch: number) {
+      if (gridPattern && Math.abs(patCW - cw) < 0.04 && Math.abs(patCH - ch) < 0.04) {
+        return gridPattern;
+      }
+      patCW = cw;
+      patCH = ch;
+      const tile = document.createElement("canvas");
+      const tw = 16;
+      const th = 16;
+      tile.width = tw;
+      tile.height = th;
+      const tctx = tile.getContext("2d")!;
+
+      tctx.fillStyle = "rgba(5, 7, 10, 0.38)";
+      tctx.fillRect(0, 0, tw, th);
+      tctx.globalCompositeOperation = "destination-out";
+      const cx = tw / 2;
+      const cy = th / 2;
+      const grad = tctx.createRadialGradient(cx, cy, tw * 0.28, cx, cy, tw * 0.55);
+      grad.addColorStop(0, "rgba(0, 0, 0, 1)");
+      grad.addColorStop(0.78, "rgba(0, 0, 0, 0.92)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      tctx.fillStyle = grad;
+      tctx.fillRect(0, 0, tw, th);
+
+      const pat = ctx!.createPattern(tile, "repeat");
+      if (pat) {
+        pat.setTransform(new DOMMatrix().scale(cw / tw, ch / th));
+        gridPattern = pat;
+      }
+      return gridPattern;
+    }
+
+    // Pre-rendered fine micro-pixel handwritten "505" bark carving (2.5x denser sub-pixels
+    // than the main LED matrix so the handwriting is small, crisp, slightly tilted & natural).
+    const carveCanvas = document.createElement("canvas");
+    const CW = 56;
+    const CH = 24;
+    carveCanvas.width = CW;
+    carveCanvas.height = CH;
+    const cctx = carveCanvas.getContext("2d")!;
+    const drawCarveStroke = (pts: [number, number][], tilt: number) => {
+      cctx.save();
+      cctx.translate(CW / 2, CH / 2);
+      cctx.rotate(tilt);
+      cctx.translate(-CW / 2, -CH / 2);
+      for (let s = 0; s < pts.length - 1; s++) {
+        const [x0, y0] = pts[s];
+        const [x1, y1] = pts[s + 1];
+        const steps = Math.max(4, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
+        for (let i = 0; i <= steps; i++) {
+          const p = i / steps;
+          const jitter = Math.sin(i * 2.1 + s * 3.7) * 0.35;
+          const px = Math.round(x0 + (x1 - x0) * p + jitter);
+          const py = Math.round(y0 + (y1 - y0) * p + jitter * 0.6);
+          cctx.fillStyle = "rgba(7, 4, 3, 0.72)";
+          cctx.fillRect(px - 1, py - 1, 1, 1);
+          const alpha = 0.48 + 0.22 * Math.abs(Math.sin(px * 1.7 + py * 2.3));
+          cctx.fillStyle = `rgba(148, 114, 76, ${alpha.toFixed(2)})`;
+          cctx.fillRect(px, py, 1, 1);
+        }
+      }
+      cctx.restore();
+    };
+    drawCarveStroke([[17, 6], [10, 6.5], [9.5, 11], [14.5, 11.2], [17, 13.5], [15.5, 17], [10, 17.4]], -0.05);
+    drawCarveStroke([[27.5, 7], [24.5, 8.2], [23.8, 12.5], [25, 16.8], [28.2, 17.5], [31, 15.8], [31.5, 11], [29.8, 7.4], [27.5, 7]], -0.05);
+    drawCarveStroke([[45.5, 6.4], [38.5, 6.2], [38, 10.8], [43.5, 11.5], [46, 14], [44.2, 17.5], [38.5, 17.2]], -0.05);
+
+    let motionT = SEASONS.summer;
+    // Separate continuous seasonal clock so stopping/resuming transitions always continues
+    // smoothly from the exact present view rather than jumping to a fixed timestamp.
+    let seasonT = SEASONS.summer;
+    let transitionsPaused = false;
+    let targetSeasonTime: number | null = null;
+    let targetSeasonName: SeasonName | null = null;
+    let lastShownSeason: SeasonName = "summer";
+
+    const toggleBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-lk-toggle]")];
+    const seasonBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-lk-season]")];
+
+    function syncControls(force = false) {
+      const liveSeason = targetSeasonName ?? dominantSeason(LOOP_SEC, seasonT);
+      for (const btn of toggleBtns) {
+        btn.setAttribute("aria-pressed", String(transitionsPaused));
+        btn.textContent = transitionsPaused ? "Start transitions" : "Stop transitions";
+      }
+      if (force || liveSeason !== lastShownSeason) {
+        lastShownSeason = liveSeason;
+        for (const btn of seasonBtns) {
+          btn.textContent = `Season: ${SEASON_LABELS[liveSeason]}`;
+        }
+      }
+    }
+
+    toggleBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        transitionsPaused = !transitionsPaused;
+        if (transitionsPaused) {
+          // Freeze right on the present frame's seasonal moment.
+          targetSeasonTime = null;
+          targetSeasonName = null;
+        }
+        syncControls(true);
+        renderFrame();
+      });
+    });
+
+    seasonBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cur = targetSeasonName ?? dominantSeason(LOOP_SEC, seasonT);
+        const next = SEASON_ORDER[(SEASON_ORDER.indexOf(cur) + 1) % SEASON_ORDER.length];
+        targetSeasonName = next;
+        targetSeasonTime = SEASONS[next];
+        syncControls(true);
+        renderFrame();
+      });
+    });
+
+    syncControls(true);
+
+    let lastNow = performance.now();
+    let accum = 0;
+    let rafRunning = false;
+
+    function renderFrame() {
+      syncGridResolution();
+      engine.step(motionT, pw, ph, pixelView, seasonT);
+      octx.putImageData(imgData, 0, 0);
+
+      const vw = Math.max(1, root.clientWidth || innerWidth);
+      const vh = Math.max(1, root.clientHeight || innerHeight);
+      const dpr = isLowPower() ? 1 : Math.min(devicePixelRatio || 1, 1.5);
+      const w = Math.max(1, Math.round(vw * dpr));
+      const h = Math.max(1, Math.round(vh * dpr));
+      if (canvas!.width !== w || canvas!.height !== h) {
+        canvas!.width = w;
+        canvas!.height = h;
+      }
+
+      ctx!.clearRect(0, 0, w, h);
+      ctx!.imageSmoothingEnabled = false;
+      ctx!.drawImage(offscreen, 0, 0, w, h);
+
+      const pat = ensurePattern(w / pw, h / ph);
+      if (pat) {
+        ctx!.fillStyle = pat;
+        ctx!.fillRect(0, 0, w, h);
+      }
+
+      // Stamp the finer micro-pixel handwritten "505" onto the upper trunk bark just below the leaves.
+      const carveDrawW = Math.max(22, Math.round(w * (vw < 640 ? 0.068 : 0.036)));
+      const carveDrawH = Math.round(carveDrawW * (CH / CW));
+      const carveDrawX = Math.min(w - carveDrawW - 4, Math.round(w * (vw < 640 ? 0.905 : 0.916)));
+      const carveDrawY = Math.round(h * 0.352);
+      ctx!.save();
+      ctx!.imageSmoothingEnabled = false;
+      ctx!.drawImage(carveCanvas, carveDrawX, carveDrawY, carveDrawW, carveDrawH);
+      ctx!.restore();
+
+      // Lightweight GPU-friendly phosphor bleed using tiny half-res bilinear buffer (no full-screen blur filter).
+      gctx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+      gctx.imageSmoothingEnabled = true;
+      gctx.drawImage(offscreen, 0, 0, glowCanvas.width, glowCanvas.height);
+
+      ctx!.save();
+      ctx!.imageSmoothingEnabled = true;
+      ctx!.globalCompositeOperation = "screen";
+      ctx!.globalAlpha = 0.28;
+      ctx!.drawImage(glowCanvas, 0, 0, w, h);
+
+      if (!isLowPower()) {
+        ctx!.globalCompositeOperation = "lighter";
+        ctx!.globalAlpha = 0.14;
+        ctx!.drawImage(glowCanvas, 0, 0, w, h);
+      }
+      ctx!.restore();
+
+      syncDynamicContrast();
+    }
+
+    function regionLum(u0: number, u1: number, v0: number, v1: number): number {
+      const x0 = Math.max(0, Math.floor(u0 * pw));
+      const x1 = Math.min(pw - 1, Math.ceil(u1 * pw));
+      const y0 = Math.max(0, Math.floor(v0 * ph));
+      const y1 = Math.min(ph - 1, Math.ceil(v1 * ph));
+      let sum = 0;
+      let count = 0;
+      const sx = Math.max(1, Math.floor((x1 - x0) / 8));
+      const sy = Math.max(1, Math.floor((y1 - y0) / 4));
+      for (let y = y0; y <= y1; y += sy) {
+        for (let x = x0; x <= x1; x += sx) {
+          const i = (y * pw + x) * 4;
+          const lum = (0.2126 * pixelView[i] + 0.7152 * pixelView[i + 1] + 0.0722 * pixelView[i + 2]) / 255;
+          sum += lum;
+          count++;
+        }
+      }
+      return count > 0 ? sum / count : 0.3;
+    }
+
+    let heroEma = -1;
+    let linksEma = -1;
+    let footEma = -1;
+    let prevHeroLight: boolean | null = null;
+    let prevLinksLight: boolean | null = null;
+    let prevFootLight: boolean | null = null;
+
+    function applyContrastVars(isBrightBg: boolean, prefix: string) {
+      const docStyle = document.documentElement.style;
+      if (isBrightBg) {
+        docStyle.setProperty(`--lk-${prefix}-fg`, "#121417");
+        docStyle.setProperty(`--lk-${prefix}-bg`, "#121417");
+        docStyle.setProperty(`--lk-${prefix}-inv`, "#f7f6f2");
+        docStyle.setProperty(`--lk-${prefix}-line`, "rgb(18 20 23 / 0.44)");
+        docStyle.setProperty(`--lk-${prefix}-shadow`, "0 1px 12px rgb(255 255 255 / 0.88), 0 0 2px rgb(255 255 255 / 0.94)");
+      } else {
+        docStyle.setProperty(`--lk-${prefix}-fg`, "#f7f6f2");
+        docStyle.setProperty(`--lk-${prefix}-bg`, "#f7f6f2");
+        docStyle.setProperty(`--lk-${prefix}-inv`, "#121417");
+        docStyle.setProperty(`--lk-${prefix}-line`, "rgb(247 246 242 / 0.44)");
+        docStyle.setProperty(`--lk-${prefix}-shadow`, "0 2px 16px rgb(4 8 12 / 0.92), 0 1px 4px rgb(4 8 12 / 0.86), 0 0 2px rgb(4 8 12 / 0.75)");
+      }
+    }
+
+    function stepHysteresis(prev: boolean | null, ema: number, hi: number, lo: number) {
+      if (prev === null) return ema > hi;
+      if (prev && ema < lo) return false;
+      if (!prev && ema > hi) return true;
+      return prev;
+    }
+
+    function syncDynamicContrast() {
+      const small = (root.clientWidth || innerWidth) <= 900;
+      const rHero = regionLum(0.05, small ? 0.85 : 0.40, 0.16, 0.36);
+      const rLinks = regionLum(0.04, small ? 0.85 : 0.34, 0.36, 0.48);
+      const rFoot = regionLum(0.05, 0.95, 0.89, 0.97);
+
+      heroEma = heroEma < 0 ? rHero : heroEma + (rHero - heroEma) * 0.08;
+      linksEma = linksEma < 0 ? rLinks : linksEma + (rLinks - linksEma) * 0.08;
+      footEma = footEma < 0 ? rFoot : footEma + (rFoot - footEma) * 0.08;
+
+      // Wide hysteresis bands + temporal EMA keep text crisp with zero flickering on moving leaves/water.
+      const heroBright = stepHysteresis(prevHeroLight, heroEma, 0.62, 0.42);
+      const linksBright = stepHysteresis(prevLinksLight, linksEma, 0.62, 0.42);
+      const footBright = stepHysteresis(prevFootLight, footEma, 0.58, 0.40);
+
+      if (heroBright !== prevHeroLight) { prevHeroLight = heroBright; applyContrastVars(heroBright, "hero"); }
+      if (linksBright !== prevLinksLight) { prevLinksLight = linksBright; applyContrastVars(linksBright, "links"); }
+      if (footBright !== prevFootLight) { prevFootLight = footBright; applyContrastVars(footBright, "foot"); }
+    }
+
+    function shortestLoopDelta(from: number, to: number) {
+      let d = ((to - from) % LOOP_SEC + LOOP_SEC) % LOOP_SEC;
+      if (d > LOOP_SEC / 2) d -= LOOP_SEC;
+      return d;
+    }
+
+    function loop(now: number) {
+      const isVisible = !embedded || Number(root.dataset.active || 0) > 0.005;
+      if (reduce || document.hidden || !isVisible) {
+        rafRunning = false;
+        return;
+      }
+      const stepMs = 1000 / (isLowPower() ? 22 : FPS);
+      const dt = Math.min(100, now - lastNow);
+      lastNow = now;
+      accum += dt;
+      if (accum >= stepMs) {
+        const stepSec = accum / 1000;
+        motionT = (motionT + stepSec) % LOOP_SEC;
+        if (targetSeasonTime !== null) {
+          const diff = shortestLoopDelta(seasonT, targetSeasonTime);
+          if (Math.abs(diff) < 0.06) {
+            seasonT = targetSeasonTime;
+            targetSeasonTime = null;
+            targetSeasonName = null;
+            syncControls(true);
+          } else {
+            seasonT = (seasonT + diff * Math.min(1, stepSec * 4.5) + LOOP_SEC) % LOOP_SEC;
+          }
+        } else if (!transitionsPaused) {
+          seasonT = (seasonT + stepSec) % LOOP_SEC;
+          syncControls(false);
+        }
+        accum %= stepMs;
+        renderFrame();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    function wakeLoop() {
+      if (reduce || document.hidden) return;
+      const isVisible = !embedded || Number(root.dataset.active || 0) > 0.005;
+      if (!isVisible || rafRunning) return;
+      rafRunning = true;
+      lastNow = performance.now();
+      requestAnimationFrame(loop);
+    }
+
+    root.addEventListener("lk-wake", wakeLoop);
+    document.addEventListener("visibilitychange", wakeLoop);
+    addEventListener("resize", () => renderFrame());
+    renderFrame();
+    wakeLoop();
+  });
+</script>

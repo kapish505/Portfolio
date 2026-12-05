@@ -1,0 +1,58 @@
+---
+import Lakeside from "../components/Lakeside.astro";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Lakeside"
+  description="Seasonal pixel-art lakeside LED canvas compiled from Go to WebAssembly."
+  hideScene={true}
+  tone="dark"
+>
+  <Lakeside slot="bg" />
+  <div class="lk-top-scrim" aria-hidden="true"></div>
+  <div class="lk-hud mono" role="group" aria-label="Lakeside controls">
+    <button class="lk-ctl" type="button" data-lk-toggle>Stop transitions</button>
+    <span aria-hidden="true">·</span>
+    <button class="lk-ctl" type="button" data-lk-season>Season: Summer</button>
+  </div>
+</Layout>
+
+<style>
+  .lk-top-scrim {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 96px;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgb(6 8 11 / 0.34) 0%, transparent 100%);
+  }
+  .lk-hud {
+    position: fixed;
+    left: var(--pad);
+    bottom: max(18px, env(safe-area-inset-bottom));
+    z-index: 12;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    color: var(--lk-foot-fg, #f1f0ec);
+    text-shadow: var(--lk-foot-shadow, 0 2px 14px rgb(4 8 12 / 0.72));
+    transition: color 0.45s ease, text-shadow 0.45s ease;
+  }
+  .lk-ctl {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.85;
+    transition: color 0.2s, opacity 0.2s;
+  }
+  .lk-ctl:hover {
+    color: var(--hot);
+    opacity: 1;
+  }
+</style>
