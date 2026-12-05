@@ -18,6 +18,7 @@ export const PALETTES: Record<string, [string, string, string]> = {
   ibea: ["#dfdfdb", "#1f2124", "#ff3b1f"],
   dnr: ["#ebe5df", "#2b2421", "#ff3b1f"],
   rdo: ["#0f0f10", "#c9c9c9", "#ff4d2e"],
+  lakeside: ["#080e14", "#f5e8c8", "#ff4d2e"],
 };
 const SHAPE_OF: Record<string, number> = { home: 0, hydrawatch: 1, poec: 2, hallmark: 3, ibea: 4, dnr: 5, rdo: 6 };
 
@@ -28,7 +29,7 @@ const smooth = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-type Stop = { el: HTMLElement; shape: number; dim: number; bg: THREE.Color; ink: THREE.Color; hot: THREE.Color; label: string; caption: string };
+type Stop = { el: HTMLElement; shape: number; dim: number; lakeside: boolean; bg: THREE.Color; ink: THREE.Color; hot: THREE.Color; label: string; caption: string };
 const stopFor = (el: HTMLElement): Stop => {
   const key = el.dataset.palette || "home";
   const p = PALETTES[key];
@@ -36,6 +37,7 @@ const stopFor = (el: HTMLElement): Stop => {
     el,
     shape: el.dataset.scene ? Number(el.dataset.scene) : SHAPE_OF[key] ?? 0,
     dim: Number(el.dataset.dim || 1),
+    lakeside: el.hasAttribute("data-lakeside-bg") || key === "lakeside",
     bg: col(p[0]),
     ink: col(p[1]),
     hot: col(p[2]),
@@ -53,6 +55,7 @@ function stubScene() {
   camera.position.set(0, 0, 7.2);
   const uniforms: Record<string, { value: any }> = {
     uW: { value: [] }, uMorph: { value: 0 }, uAlpha: { value: 0 }, uEnergy: { value: 0 }, uTime: { value: 0 },
+    uButterfly: { value: 0 }, uAspect: { value: 1 },
     uMouse: { value: new THREE.Vector3() }, uRipple: { value: new THREE.Vector4() },
   };
   return { uniforms, group: new THREE.Group(), camera, setColors: () => {}, render: () => {} } as unknown as ReturnType<typeof createScene>;
@@ -297,14 +300,45 @@ function run(canvas: HTMLCanvasElement) {
 
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   let themeHex = "";
+  let lastBgHex = "";
+  let lastFgHex = "";
+  let lastHotHex = "";
+  let lastTone = "";
+  let lastProg = -1;
+  const lkEl = document.querySelector<HTMLElement>("[data-lakeside][data-embedded]");
+  const contactRises = [...document.querySelectorAll<HTMLElement>("#contact [data-rise]")];
+  let contactShown = false;
+  let lastLkOpacity = -1;
+  let lastLkActive = "";
+  let smoothLake = 0;
 
   let last = performance.now();
   function frame(now: number) {
+    if (document.hidden) {
+      last = now;
+      requestAnimationFrame(frame);
+      return;
+    }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     lenis?.raf(now);
 
     const { a, b, t } = where();
+    const targetLake = a.lakeside && b.lakeside ? 1 : b.lakeside ? t : a.lakeside ? 1 : 0;
+    if (reduce) {
+      smoothLake = targetLake;
+    } else {
+      smoothLake += (targetLake - smoothLake) * Math.min(1, dt * 1.35);
+      if (Math.abs(targetLake - smoothLake) < 0.0008) smoothLake = targetLake;
+    }
+    const bflyFly = reduce ? 0 : smooth(0.03, 0.68, smoothLake);
+    const lakeReveal = smooth(0.28, 0.90, smoothLake);
+
+    if (!contactShown && (targetLake > 0.04 || smoothLake > 0.04)) {
+      contactShown = true;
+      contactRises.forEach((el) => el.classList.add("in"));
+    }
+
     preview.amt += (preview.target - preview.amt) * Math.min(1, dt * 5);
     const w = new Array(SHAPES).fill(0);
     const keep = 1 - preview.amt;
@@ -312,23 +346,48 @@ function run(canvas: HTMLCanvasElement) {
     w[b.shape] += t * keep;
     if (preview.stop) w[preview.stop.shape] += preview.amt;
     S.uniforms.uW.value = w;
+    S.uniforms.uButterfly.value = bflyFly;
     const morph = a.shape === b.shape ? 0 : Math.sin(t * Math.PI) * 0.5;
     S.uniforms.uMorph.value = Math.max(burst.m, baseScatter, morph, Math.sin(preview.amt * Math.PI) * 0.35);
 
-    // Colours switch over a shorter stretch than the shape so there's no long muddy middle.
-    const tc = smooth(0.3, 0.7, t);
+    // Colours darken smoothly into night slate early so glowing butterflies pop vividly,
+    // and lakeside emerges softly right behind them.
+    const tc = b.lakeside || a.lakeside ? smooth(0.02, 0.44, smoothLake) : smooth(0.24, 0.72, t);
     tmp.bg.copy(a.bg).lerp(b.bg, tc);
     tmp.ink.copy(a.ink).lerp(b.ink, tc);
     tmp.hot.copy(a.hot).lerp(b.hot, tc);
-    S.setColors(tmp.bg, tmp.ink, tmp.hot);
+    const clearAlpha = lakeReveal > 0.001 ? 0 : 1;
+    S.setColors(tmp.bg, tmp.ink, tmp.hot, clearAlpha);
+    const bgHex = `#${tmp.bg.getHexString()}`;
     const dark = lum(tmp.bg) < 0.35;
-    root.style.setProperty("--bg", `#${tmp.bg.getHexString()}`);
-    root.style.setProperty("--fg", dark ? LIGHT : DARK);
-    root.style.setProperty("--hot", `#${tmp.hot.getHexString()}`);
-    root.dataset.tone = dark ? "dark" : "light";
-    const hex = `#${tmp.bg.getHexString()}`;
-    if (themeMeta && hex !== themeHex) { themeHex = hex; themeMeta.content = hex; } // phone browser bar follows the section
-    S.uniforms.uAlpha.value = Math.max(a.dim + (b.dim - a.dim) * t, preview.amt * 0.55);
+    const fgHex = dark ? LIGHT : DARK;
+    const hotHex = `#${tmp.hot.getHexString()}`;
+    const toneVal = dark ? "dark" : "light";
+    if (bgHex !== lastBgHex) { lastBgHex = bgHex; root.style.setProperty("--bg", bgHex); }
+    if (fgHex !== lastFgHex) { lastFgHex = fgHex; root.style.setProperty("--fg", fgHex); }
+    if (hotHex !== lastHotHex) { lastHotHex = hotHex; root.style.setProperty("--hot", hotHex); }
+    if (toneVal !== lastTone) { lastTone = toneVal; root.dataset.tone = toneVal; }
+    if (themeMeta && bgHex !== themeHex) { themeHex = bgHex; themeMeta.content = bgHex; } // phone browser bar follows the section
+
+    const baseAlpha = a.dim + (b.dim - a.dim) * t;
+    const bflyPeak = smoothLake > 0.001 && !reduce ? Math.sin(smooth(0.02, 0.98, smoothLake) * Math.PI) * 0.96 : 0;
+    const netAlpha = smoothLake > 0.001
+      ? Math.max(baseAlpha * (1 - smooth(0.45, 0.92, smoothLake)), bflyPeak)
+      : baseAlpha;
+    S.uniforms.uAlpha.value = Math.max(netAlpha, preview.amt * 0.55);
+
+    if (lkEl) {
+      if (Math.abs(lakeReveal - lastLkOpacity) > 0.002) {
+        lastLkOpacity = lakeReveal;
+        lkEl.style.opacity = lakeReveal.toFixed(3);
+      }
+      const nextActive = lakeReveal > 0.005 ? "1" : "0";
+      if (nextActive !== lastLkActive) {
+        lastLkActive = nextActive;
+        lkEl.dataset.active = nextActive;
+        if (nextActive === "1") lkEl.dispatchEvent(new Event("lk-wake"));
+      }
+    }
 
     const cur = t < 0.5 ? a : b;
     if (whereEl && cur.label !== shownLabel) {
@@ -351,7 +410,11 @@ function run(canvas: HTMLCanvasElement) {
     markDots();
     if (progress) {
       const max = document.documentElement.scrollHeight - innerHeight;
-      progress.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      const p = max > 0 ? scrollY / max : 0;
+      if (Math.abs(p - lastProg) > 0.0005) {
+        lastProg = p;
+        progress.style.transform = `scaleX(${p})`;
+      }
     }
 
     energy += (Math.max(energyTarget, quip.rush) - energy) * Math.min(1, dt * 4);
@@ -366,16 +429,17 @@ function run(canvas: HTMLCanvasElement) {
     }
     mouse.sx += (mouse.x - mouse.sx) * Math.min(1, dt * 3);
     mouse.sy += (mouse.y - mouse.sy) * Math.min(1, dt * 3);
-    S.group.rotation.y = Math.sin(time * 0.12) * 0.35 + mouse.sx * 0.3 + spin.y;
-    S.group.rotation.x = Math.sin(time * 0.09) * 0.08 - mouse.sy * 0.15 + spin.x;
-    S.group.position.x = offsetX;
+    const flyCenter = 1 - bflyFly * 0.94;
+    S.group.rotation.y = (Math.sin(time * 0.12) * 0.35 + mouse.sx * 0.3 + spin.y) * flyCenter;
+    S.group.rotation.x = (Math.sin(time * 0.09) * 0.08 - mouse.sy * 0.15 + spin.x) * flyCenter;
+    S.group.position.x = offsetX * flyCenter;
 
     if (mouse.on && !reduce) {
       const p = toLocal(((mouse.x + 1) / 2) * innerWidth, ((1 - mouse.y) / 2) * innerHeight);
       if (p) S.uniforms.uMouse.value.copy(p);
     }
 
-    S.render();
+    if (!mobile && (S.uniforms.uAlpha.value > 0.002 || clearAlpha > 0)) S.render();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -393,29 +457,62 @@ const io = new IntersectionObserver(
     e.target.classList.add("in");
     io.unobserve(e.target);
   }),
-  { threshold: 0.2 },
+  { threshold: 0.05 },
 );
 document.querySelectorAll("[data-rise]").forEach((el) => io.observe(el));
 
 // Numbers count up the first time they appear, keeping their prefix/suffix and decimals.
+type CountState = { counted: boolean; value: number; tween?: gsap.core.Tween };
+const countStates = new WeakMap<HTMLElement, CountState>();
+
+export function setCountValue(el: HTMLElement, nextValue: number) {
+  const m = (el.textContent || "").match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/);
+  const pre = m?.[1] ?? "";
+  const num = m?.[2] ?? String(nextValue);
+  const post = m?.[3] ?? "";
+  const dec = num.includes(".") ? num.split(".")[1].length : 0;
+  const state = countStates.get(el);
+  if (!state || !state.counted || reduce) {
+    if (state) state.value = nextValue;
+    el.textContent = pre + nextValue.toFixed(dec) + post;
+    return;
+  }
+  if (state.value === nextValue && !state.tween?.isActive()) return;
+  state.tween?.kill();
+  const from = Number(num);
+  const o = { v: Number.isFinite(from) ? from : state.value };
+  state.value = nextValue;
+  state.tween = gsap.to(o, {
+    v: nextValue, duration: 0.9, ease: "expo.out",
+    onUpdate: () => (el.textContent = pre + o.v.toFixed(dec) + post),
+  });
+}
+
 const countIO = new IntersectionObserver(
   (entries) => entries.forEach((e) => {
     if (!e.isIntersecting) return;
     countIO.unobserve(e.target);
     const el = e.target as HTMLElement;
     const m = (el.textContent || "").match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/);
-    if (!m || reduce) return;
+    if (!m) return;
     const [, pre, num, post] = m;
+    const target = Number(num);
+    const state: CountState = { counted: true, value: target };
+    countStates.set(el, state);
+    if (reduce) return;
     const dec = num.includes(".") ? num.split(".")[1].length : 0;
     const o = { v: 0 };
-    gsap.to(o, {
-      v: Number(num), duration: 1.4, ease: "expo.out",
+    state.tween = gsap.to(o, {
+      v: target, duration: 1.4, ease: "expo.out",
       onUpdate: () => (el.textContent = pre + o.v.toFixed(dec) + post),
     });
   }),
   { threshold: 0.6 },
 );
-document.querySelectorAll("[data-count]").forEach((el) => countIO.observe(el));
+document.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => {
+  countStates.set(el, { counted: false, value: Number((el.textContent || "").match(/\d+(?:\.\d+)?/)?.[0] ?? 0) });
+  countIO.observe(el);
+});
 
 // Anchor links scroll smoothly.
 document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) =>
@@ -441,7 +538,7 @@ const tick = () => {
 tick();
 setInterval(tick, 20000);
 
-// Copy email.
+// Copy email (and avoid opening an empty mailto tab when clicking the email headline directly).
 document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
   b.addEventListener("click", async () => {
     try {
@@ -450,6 +547,19 @@ document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
       b.textContent = "Copied";
       setTimeout(() => (b.textContent = old), 1400);
     } catch {}
+  }),
+);
+document.querySelectorAll<HTMLAnchorElement>('.mail[href^="mailto:"]').forEach((a) =>
+  a.addEventListener("click", async (e) => {
+    e.preventDefault();
+    const email = a.getAttribute("href")!.slice(7);
+    try { await navigator.clipboard.writeText(email); } catch {}
+    const copyBtn = document.querySelector<HTMLButtonElement>('[data-copy]');
+    if (copyBtn) {
+      const old = copyBtn.textContent;
+      copyBtn.textContent = "Copied";
+      setTimeout(() => (copyBtn.textContent = old), 1400);
+    }
   }),
 );
 

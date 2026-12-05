@@ -108,13 +108,20 @@ const pad = (n: number) => String(n).padStart(2, "0");
     if (swipe && track.scrollLeft > 20) swipe.style.opacity = "0";
   }, { passive: true });
 
+  const mobileMQ = matchMedia("(max-width: 900px)");
+  let lastP = -1;
+  let rafPending = false;
+
   function update() {
-    if (matchMedia("(max-width: 900px)").matches) {
+    rafPending = false;
+    if (mobileMQ.matches) {
       if (last === -1) { last = 0; stops[0]?.classList.add("on"); bar.style.transform = `scaleX(${1 / stops.length})`; }
       return;
     }
     const r = root.getBoundingClientRect();
     const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+    if (p === lastP && last !== -1) return;
+    lastP = p;
     const travel = track.scrollWidth - innerWidth;
     track.style.transform = `translate3d(${-p * travel}px, 0, 0)`;
     bar.style.transform = `scaleX(${p})`;
@@ -128,7 +135,13 @@ const pad = (n: number) => String(n).padStart(2, "0");
       now.textContent = String(on + 1).padStart(2, "0");
     }
   }
-  addEventListener("scroll", update, { passive: true });
-  addEventListener("resize", update);
-  requestAnimationFrame(function loop() { update(); requestAnimationFrame(loop); });
+  const schedule = () => {
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(update);
+    }
+  };
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("resize", () => { lastP = -1; schedule(); });
+  update();
 </script>
