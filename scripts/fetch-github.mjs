@@ -31,19 +31,40 @@ async function get(url) {
 async function contributions(createdYear) {
   const days = [];
   const thisYear = new Date().getFullYear();
-  for (let y = createdYear; y <= thisYear; y++) {
-    const html = await (await get(`https://github.com/users/${USER}/contributions?from=${y}-01-01&to=${y}-12-31`)).text();
-    const dateById = new Map();
-    for (const m of html.matchAll(/data-date="(\d{4}-\d{2}-\d{2})"\s+id="([^"]+)"/g)) dateById.set(m[2], m[1]);
-    for (const m of html.matchAll(/<tool-tip[^>]*for="([^"]+)"[^>]*>([^<]*)</g)) {
-      const date = dateById.get(m[1]);
-      if (!date) continue;
-      const n = /^(\d[\d,]*) contribution/.exec(m[2].trim());
-      days.push({ date, count: n ? Number(n[1].replace(/,/g, "")) : 0 });
+  try {
+    for (let y = createdYear; y <= thisYear; y++) {
+      const html = await (await get(`https://github.com/users/${USER}/contributions?from=${y}-01-01&to=${y}-12-31`)).text();
+      const dateById = new Map();
+      for (const m of html.matchAll(/data-date="(\d{4}-\d{2}-\d{2})"\s+id="([^"]+)"/g)) dateById.set(m[2], m[1]);
+      for (const m of html.matchAll(/<tool-tip[^>]*for="([^"]+)"[^>]*>([^<]*)</g)) {
+        const date = dateById.get(m[1]);
+        if (!date) continue;
+        const n = /^(\d[\d,]*) contribution/.exec(m[2].trim());
+        days.push({ date, count: n ? Number(n[1].replace(/,/g, "")) : 0 });
+      }
+    }
+    if (!days.length) throw new Error("no contribution cells parsed");
+    days.sort((a, b) => a.date.localeCompare(b.date));
+    await mkdir(CACHE, { recursive: true });
+    await writeFile(new URL("contributions.json", CACHE), JSON.stringify(days));
+    return days;
+  } catch (e) {
+    console.warn(`GitHub contributions HTML unavailable (${e.message}); trying fallback API`);
+    try {
+      const json = await (await get(`https://github-contributions-api.jogruber.de/v4/${USER}?y=all`)).json();
+      const fallbackDays = (json.contributions || [])
+        .filter((d) => typeof d.date === "string" && typeof d.count === "number")
+        .map((d) => ({ date: d.date, count: d.count }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      if (!fallbackDays.length) throw new Error("empty fallback contributions");
+      await mkdir(CACHE, { recursive: true });
+      await writeFile(new URL("contributions.json", CACHE), JSON.stringify(fallbackDays));
+      return fallbackDays;
+    } catch (fallbackErr) {
+      console.warn(`Fallback contributions API unavailable (${fallbackErr.message}); using scripts/cache/contributions.json`);
+      return JSON.parse(await readFile(new URL("contributions.json", CACHE), "utf8"));
     }
   }
-  days.sort((a, b) => a.date.localeCompare(b.date));
-  return days;
 }
 
 function toWeeks(days, from) {

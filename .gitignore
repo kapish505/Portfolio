@@ -4,3 +4,10 @@ dist/
 .DS_Store
 .claude/
 research/
+.env
+.env.*
+*.log
+*.tsbuildinfo
+.vscode/
+.idea/
+*.swp

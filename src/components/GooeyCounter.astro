@@ -9,20 +9,23 @@ interface Props {
 }
 const { items, cols = 3, auto = true, id = "goo" } = Astro.props;
 const filterId = `goo-${id}`;
+const initialDigits = Math.max(cols, ...items.map((it) => String(Math.max(0, Math.round(it.value))).length));
+const initialCols = initialDigits * 6 - 1;
+const stageStyle = `aspect-ratio:${initialCols} / 7.6;background-size:calc(100% / ${initialCols}) calc(100% / 7.6)`;
 ---
 
-<figure class="goo" data-goo={JSON.stringify(items)} data-cols={cols} data-auto={auto ? "1" : "0"}>
+<figure class="goo" data-goo={JSON.stringify(items)} data-goo-id={id} data-cols={cols} data-auto={auto ? "1" : "0"}>
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <filter id={filterId}>
       <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" />
       <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" />
     </filter>
   </svg>
-  <div class="goo-stage" data-goo-stage>
+  <div class="goo-stage" data-goo-stage style={stageStyle}>
     <canvas style={`filter:url(#${filterId})`} aria-hidden="true"></canvas>
   </div>
   <figcaption>
-    <span class="goo-label" data-goo-label aria-live="polite">{items[0].value} {items[0].label}</span>
+    <span class="goo-label" data-goo-label aria-live="polite">{items[0].value.toLocaleString("en-IN")} {items[0].label}</span>
     {items.length > 1 && (
       <span class="goo-dots" role="group" aria-label="Show stat">
         {items.map((it, i) => (
